@@ -102,7 +102,7 @@ textarea.code{min-height:90px;font:13px/1.4 ui-monospace,monospace;word-break:br
 </style></head><body>
 <header class="top"><img class="logo" src="logo.png" alt="Acciona y COX · Operador Atacama"><h1>Checklist EPP · salas eléctricas</h1><p>Funciona sin señal · envía por correo a supervisión</p><span class="wk" id="wk"></span></header>
 <main class="wrap" id="app"><p class="hint">Cargando…</p></main>
-<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 12 · envío con PDF</p>
+<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 13 · envío con PDF</p>
 <div id="toast"></div>
 <script src="config.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -322,7 +322,21 @@ function installView(){
  else h+='<button class="btn pri" data-act="install" disabled>Preparando instalación…</button><ol class="steps"><li>Si el botón no se activa, abre el menú <b>⋮</b> del navegador.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Abre la app desde el ícono <b>Checklist EPP</b>.</li></ol>';
  return h+'</div>'}
 document.addEventListener('bip',()=>{if(!IS_APP)render()});
-function render(keep){if(!IS_APP){app.innerHTML=installView();return}const y=window.scrollY;app.innerHTML=S.view==='run'&&D?run():S.view==='detail'?detail():home();if(keep)window.scrollTo(0,y)}
+const IS_TEST=location.hash==='#prueba';let TST={busy:false,msg:'',ok:null};
+function testView(){return `<div class="card inst"><h3>Prueba de envío con PDF</h3><p class="hint" style="margin:0">Envía un checklist de ejemplo (Edificio principal, todo conforme) con su PDF adjunto al correo configurado. No queda en el historial.</p>
+ <button class="btn pri" data-act="sendtest" ${TST.busy?'disabled':''}>${TST.busy?'Enviando…':'Enviar prueba'}</button>
+ ${TST.msg?`<div class="banner ${TST.ok?'ok':'err'}" style="text-align:left">${esc(TST.msg)}</div>`:''}
+ ${HAS_SCRIPT?'':'<div class="banner err">La app no tiene configurado el enlace del script.</div>'}</div>`}
+async function sendTest(){if(TST.busy||!HAS_SCRIPT)return;TST={busy:true,msg:'',ok:null};render();
+ const E=eppOf('principal'),ts=Date.now(),inv={},items={};E.forEach(e=>{inv[e.id]='s';const o={};keys(e).forEach(k=>o[k]='s');items[e.id]=o});
+ const r={id:'principal-'+ts,sala:'principal',fecha:today(),semana:isoWeek(new Date()),ts,por:'PRUEBA DE ENVÍO',inv,items,obs:'Checklist de prueba para verificar el envío automático con PDF.',epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox}))};r.res=tally(r);
+ let kb=0;try{const pl=payload(r);pl.asunto='Checklist EPP – PRUEBA de envío con PDF – '+fmt(r.fecha);
+  if(window.jspdf){const bl=await buildPdf(r);kb=Math.round(bl.size/1024);pl.pdf=await b64OfBlob(bl);pl.pdfNombre='Checklist EPP - PRUEBA - '+r.fecha+'.pdf'}
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);const res=await fetch(SCRIPT,{method:'POST',body:JSON.stringify(pl),signal:ctl.signal});clearTimeout(t);const j=await res.json();
+  TST=j&&j.ok?{busy:false,ok:true,msg:`Enviado ${kb?'con PDF de '+kb+' KB':'SIN PDF (no se pudo generar)'}. Revisa tu correo: si llega sin adjunto, el script de Google aún tiene la versión antigua.`}:{busy:false,ok:false,msg:'El script respondió con error: '+((j&&j.error)||'respuesta inesperada')}}
+ catch(e){TST={busy:false,ok:false,msg:'No se pudo conectar con el script'+(navigator.onLine?'':' (sin señal)')+'.'}}
+ render()}
+function render(keep){if(IS_TEST){app.innerHTML=testView();return}if(!IS_APP){app.innerHTML=installView();return}const y=window.scrollY;app.innerHTML=S.view==='run'&&D?run():S.view==='detail'?detail():home();if(keep)window.scrollTo(0,y)}
 const persist=()=>{if(D)lsSet(LK+D.sala,D)};
 function start(k){let d=lsGet(LK+k);if(!d||typeof d!=='object'||!d.inv)d={sala:k,por:lsGet('eppm:por')||'',inv:{},items:{},pre:{},obs:'',step:0};
  d.fecha=today();d.semana=isoWeek(new Date());d.pre=d.pre||{};D=d;errMsg='';persist();S.view='run';render();window.scrollTo(0,0)}
@@ -347,6 +361,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)
  else if(a==='prev'){D.step=Math.max(0,D.step-1);persist();render();window.scrollTo(0,0)}
  else if(a==='save')save();
  else if(a==='mail')sendMail(b.dataset.id);
+ else if(a==='sendtest')sendTest();
  else if(a==='pdf'){toast('Generando PDF…');downloadPdf(b.dataset.id)}
  else if(a==='retry'){if(!navigator.onLine){toast('Sin señal: se enviará al volver la conexión');return}toast('Enviando…');flush()}
  else if(a==='copylink'){const u=location.href.split('#')[0];try{navigator.clipboard.writeText(u).then(()=>toast('Enlace copiado: pégalo en Safari'),()=>toast(u))}catch(e){toast(u)}}
