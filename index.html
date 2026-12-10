@@ -215,12 +215,13 @@ function summaryText(r){const f=fails(r);return `Checklist semanal EPP – ${sal
 const subject=r=>`Checklist EPP – ${salaN(r.sala)} – ${fmt(r.fecha)}`+(fails(r).length?` – ${fails(r).length} hallazgo(s)`:'');
 const pt=v=>String(v??'').replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[^\x00-\xFF]/g,'?');
 let LOGO=null;
-async function logoData(){if(LOGO!==null)return LOGO;try{const b=await (await fetch('logo.png')).blob();LOGO=await new Promise((ok,ko)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=ko;f.readAsDataURL(b)})}catch(e){LOGO=''}return LOGO}
+function toJpeg(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);ok(c.toDataURL('image/jpeg',.88))}catch(e){ok('')}};im.onerror=()=>ok('');im.src=src})}
+async function logoData(){if(LOGO!==null)return LOGO;try{const b=await (await fetch('logo.png')).blob();LOGO=await toJpeg(URL.createObjectURL(b))}catch(e){LOGO=''}return LOGO}
 async function buildPdf(r){
- const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,M=14,CW=W-2*M;let y;
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const W=210,M=14,CW=W-2*M;let y;
  const NAV=[40,49,152],RED=[200,16,46],GRN=[23,128,63],GRY=[95,100,105],INK=[17,17,17];const logo=await logoData();
  const grad=(yy,h)=>{const st=[[43,176,192],[232,104,104],[40,49,152]];for(let i=0;i<60;i++){const t=i/59,k=t<.5?0:1,u=t<.5?t*2:(t-.5)*2,c=st[k].map((a,j)=>Math.round(a+(st[k+1][j]-a)*u));doc.setFillColor(...c);doc.rect(W*i/60,yy,W/60+.3,h,'F')}};
- const head=first=>{if(first){if(logo)try{doc.addImage(logo,'PNG',M,8,58,15.5)}catch(e){}
+ const head=first=>{if(first){if(logo)try{doc.addImage(logo,'JPEG',M,8,58,15.5)}catch(e){}
    doc.setTextColor(...NAV);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(pt('Checklist semanal EPP - '+salaN(r.sala)),M,33);
    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...GRY);doc.text(pt('Revisión de EPP de rescate y maniobra en salas eléctricas'),M,38.5);grad(42,1.4);y=50}
   else{doc.setTextColor(...NAV);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(pt('Checklist semanal EPP - '+salaN(r.sala)+' - '+fmt(r.fecha)),M,10);grad(13,.9);y=21}
@@ -258,12 +259,14 @@ function mailUrl(r){const q=[];if(cfg.cc.length)q.push('cc='+encodeURIComponent(
  return 'mailto:'+cfg.to.map(encodeURIComponent).join(',')+'?'+q.join('&')}
 function sendMail(id){const r=recs().find(x=>x.id===id);if(!r)return;markSent(id);render(true);window.location.href=mailUrl(r)}
 let sending=false;
+const b64OfBlob=bl=>new Promise((ok,ko)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]||'');f.onerror=ko;f.readAsDataURL(bl)});
 const payload=r=>({id:r.id,sala:r.sala,salaN:salaN(r.sala),fecha:r.fecha,semana:r.semana,por:r.por,res:r.res,hallazgos:fails(r),obs:r.obs,asunto:subject(r),cuerpo:mailText(r),codigo:encodeRec(r)});
 const queued=()=>recs().filter(r=>r.q&&!r.sentAt);
 function setRec(id,f){const all=recs(),x=all.find(z=>z.id===id);if(x){f(x);lsSet(RK,all)}}
 async function flush(){if(!HAS_SCRIPT||sending||!navigator.onLine)return;const pend=queued();if(!pend.length)return;sending=true;let ok=0;
- for(const r of pend){try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
-   const res=await fetch(SCRIPT,{method:'POST',body:JSON.stringify(payload(r)),signal:ctl.signal});clearTimeout(t);const j=await res.json();
+ for(const r of pend){try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+   const pl=payload(r);try{if(window.jspdf){const bl=await buildPdf(r);pl.pdf=await b64OfBlob(bl);pl.pdfNombre=pdfName(r)}}catch(e){}
+   const res=await fetch(SCRIPT,{method:'POST',body:JSON.stringify(pl),signal:ctl.signal});clearTimeout(t);const j=await res.json();
    if(j&&j.ok){setRec(r.id,x=>{x.sentAt=Date.now();x.err=''});ok++}
    else{const er=String((j&&j.error)||'respuesta inesperada');setRec(r.id,x=>{x.err='El servidor rechazó el envío: '+er});if(/inválido|largo/.test(er))continue;break}}
   catch(e){setRec(r.id,x=>{x.err='No se pudo conectar con el servidor; se reintentará.'});break}}
