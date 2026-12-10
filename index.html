@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Checklist EPP">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<title>Checklist EPP</title>
+<style>
+/* VOICE: práctico, de terreno, legible bajo el sol y con guantes
+   IDEA: la tarjeta de inspección colgada del equipo, con cinta de peligro
+   PICTURE: el propio checklist, filas grandes Sí / No / N/A
+   COLOUR and TYPE: negro, amarillo seguridad; verde/rojo solo para respuestas; Archivo ancho
+   LAYOUT: una columna calma, barra de navegación fija abajo */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3ef,#0f1113);--card:light-dark(#fff,#1a1d20);--ink:light-dark(#111,#ececec);--mute:light-dark(#5b5f64,#9ca1a7);--line:light-dark(#dddcd5,#2b2f33);--yel:#ffcc00;--si:light-dark(#17803f,#3fcf80);--no:light-dark(#c8102e,#ff5d68);--na:light-dark(#5f6469,#a3a8ad);--soft:light-dark(#f7f7f4,#15181a);--on:light-dark(#fff,#111)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>
+.top{background:#111;color:#fff;padding:24px max(5vw,16px) 22px;position:relative}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#111 14px 28px)}
+.top h1{margin:8px 0 2px;font-size:clamp(26px,5vw,40px);line-height:1.05;font-stretch:112%;font-weight:800;text-wrap:balance}
+.top p{margin:0;color:#c9c9c9;font-size:15px}
+.wk{display:inline-block;margin-top:10px;background:var(--yel);color:#111;font-weight:700;padding:3px 10px;border-radius:4px;font-size:14px;white-space:nowrap}
+.wrap{max-width:860px;margin:0 auto;padding:18px max(4vw,14px) 130px}
+</style><style>
+h2{font-size:22px;line-height:1.15;margin:26px 0 10px;font-stretch:108%}
+.banner{padding:10px 14px;border-radius:8px;margin:10px 0;font-size:15px;background:light-dark(#fff4c2,#3a3110);color:light-dark(#5a4500,#ffe28a)}
+.banner.err{background:light-dark(#fde5e8,#3a1418);color:var(--no)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.room h3{margin:0;font-size:20px;line-height:1.15}
+.st{font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
+.st i{width:11px;height:11px;border-radius:50%;background:var(--na);flex:none}
+.st.ok i{background:var(--si)}.st.pend i{background:var(--yel)}.st.bad i{background:var(--no)}
+.meta{color:var(--mute);font-size:14px}
+.btn{min-height:46px;padding:0 18px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.btn.pri{background:light-dark(#111,var(--yel));color:light-dark(#fff,#111);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.lnk{background:none;border:0;color:var(--mute);font-weight:700;cursor:pointer;min-height:44px;padding:0 4px;text-decoration:underline}
+.hist{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;width:100%;text-align:left;padding:12px 16px;background:none;border:0;border-top:1px solid var(--line);cursor:pointer}
+.hrow:first-child{border-top:0}.hrow:hover{background:var(--soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;padding:2px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.chip.no{color:var(--no);border-color:currentColor;font-weight:700}
+.filters{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+select{min-height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:16px}
+@media(max-width:600px){.hrow{grid-template-columns:1fr}}
+</style><style>
+.runhd{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:10px}.rh b{font-size:18px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.bar span{display:block;height:100%;background:var(--yel);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{margin:2px 0 8px;font-size:23px;line-height:1.15;font-stretch:106%}
+dl.dat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 16px;margin:14px 0 0}
+dl.dat div{border-top:1px solid var(--line);padding-top:6px}
+dt{font-size:13px;color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.cert{display:inline-block;padding:3px 10px;border-radius:6px;font-weight:700;font-size:14px}
+.cert.ok{background:light-dark(#e3f4ea,#12301f);color:var(--si)}.cert.warn{background:light-dark(#fff4c2,#3a3110);color:light-dark(#7a5b00,#ffe28a)}.cert.bad{background:light-dark(#fde5e8,#3a1418);color:var(--no)}
+.grp{margin:18px 0 2px;font-size:14px;font-weight:800;color:var(--mute)}
+.grp:first-child{margin-top:0}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.q p{margin:0;font-weight:600}.q small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.seg{display:flex;gap:6px}
+.seg button{min-width:58px;min-height:48px;border-radius:9px;border:1.5px solid var(--line);background:var(--soft);font-weight:800;cursor:pointer}
+.seg button[aria-pressed=true].s{background:var(--si);border-color:var(--si);color:var(--on)}
+.seg button[aria-pressed=true].n{background:var(--no);border-color:var(--no);color:var(--on)}
+.seg button[aria-pressed=true].a{background:var(--na);border-color:var(--na);color:var(--on)}
+.q.miss p{color:var(--ink)}
+@media(max-width:600px){.q{grid-template-columns:1fr}.seg button{flex:1}}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:9}
+.nav .btn{flex:1;max-width:300px}
+label.f{display:block;font-weight:800;margin-bottom:6px}
+input.t,textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}
+textarea{min-height:140px;resize:vertical}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sum div{background:var(--soft);border-radius:10px;padding:12px;text-align:center;font-weight:600}.sum b{display:block;font-size:32px;line-height:1.1}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+ul.fl{margin:6px 0 0;padding-left:20px}ul.fl li{margin:3px 0}
+details.ep{border-top:1px solid var(--line);padding:10px 0}details.ep summary{cursor:pointer;font-weight:700;min-height:32px}
+.ans{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;padding:4px 0}
+.v-s{color:var(--si);font-weight:800}.v-n{color:var(--no);font-weight:800}.v-a{color:var(--na);font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:9px;font-weight:700;z-index:20}
+</style>
+<style>
+.tools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:-6px}
+textarea.code{min-height:90px;font:13px/1.4 ui-monospace,monospace;word-break:break-all}
+.ok{background:light-dark(#e3f4ea,#12301f);color:var(--si)}
+</style></head><body>
+<header class="top"><h1>Checklist EPP · salas eléctricas</h1><p>Funciona sin señal · envía por correo a supervisión</p><span class="wk" id="wk"></span></header>
+<main class="wrap" id="app"><p class="hint">Cargando…</p></main>
+<div id="toast"></div>
+<script>
+{
+const INV=[{"id": "principal-1", "sala": "principal", "salaN": "Edificio principal", "equipo": "Detector de tensión", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "VTO-5/36-U", "serie": "03/19-0850 0017", "caract": "Tipo contacto", "informe": "LE-45699", "fensayo": "2026-11-27", "femision": "2026-11-27", "norma": "IEC 61243-1:2003+A1:2009", "period": 6, "prox": "2027-05-27", "obs": "Reemplaza al detector 03/19-0850 0007 (LE-45696, rechazado). Cumple puntos 6.4.1 y 6.2.7. Tensión de umbral promedio 0,860 kV", "lab": "Underfire S.A."}, {"id": "principal-2", "sala": "principal", "salaN": "Edificio principal", "equipo": "Guantes de goma aislante", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "SG-20 T9", "serie": "35017,1", "caract": "Clase 2 · Talla 9 · 360 mm", "informe": "LE-45687-1", "fensayo": "2026-11-30", "femision": "2026-11-30", "norma": "ASTM F496-20", "period": 6, "prox": "2027-05-30", "obs": "20 kV, 1 min. Corriente medida D 4,61 / I 4,75 mA (máx. 13,3)", "lab": "Underfire S.A."}, {"id": "principal-3", "sala": "principal", "salaN": "Edificio principal", "equipo": "Tubo aislante de salvamento", "resultado": "Cumple", "marca": "FAMECA", "modelo": "TP12ECl1", "serie": "41615-3", "caract": "Largo 1,50 m", "informe": "LE-45689", "fensayo": "2026-11-27", "femision": "2026-11-27", "norma": "IEC 60855-1:2016", "period": 6, "prox": "2027-05-27", "obs": "100 kV, 1 min", "lab": "Underfire S.A."}, {"id": "principal-4", "sala": "principal", "salaN": "Edificio principal", "equipo": "Tubo aislante universal", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "PV-36", "serie": "41610-3", "caract": "Largo 1,26 m", "informe": "LE-45690-3", "fensayo": "2026-11-26", "femision": "2026-11-26", "norma": "IEC 60855-1:2016", "period": 6, "prox": "2027-05-26", "obs": "100 kV, 1 min", "lab": "Underfire S.A."}, {"id": "principal-5", "sala": "principal", "salaN": "Edificio principal", "equipo": "Herramienta eléctrica", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "VC-300/25", "serie": "41578-3", "caract": "", "informe": "LE-45682-1", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "IEC 60900 / Manual fabricante", "period": 6, "prox": "2027-05-26", "obs": "30 kV, 10 s. Bolso, aislación y rotulado en buen estado", "lab": "Underfire S.A."}, {"id": "principal-6", "sala": "principal", "salaN": "Edificio principal", "equipo": "Banqueta aislante", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "ST-66", "serie": "41747", "caract": "Clase 6 · Interior", "informe": "LE-45684-3", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "UNE 204001", "period": 6, "prox": "2027-05-26", "obs": "Producto nuevo. 70 kV, 3 min, 0,274 mA (máx. 2)", "lab": "Underfire S.A."}, {"id": "principal-7", "sala": "principal", "salaN": "Edificio principal", "equipo": "Cubre calzado", "resultado": "Cumple", "marca": "SERVUS", "modelo": "51584-ES", "serie": "35019,4", "caract": "Talla 12½", "informe": "LE-45683-1", "fensayo": "2026-11-30", "femision": "2026-11-30", "norma": "ASTM F1116", "period": 6, "prox": "2027-05-30", "obs": "20 kV, 1 min", "lab": "Underfire S.A."}, {"id": "principal-8", "sala": "principal", "salaN": "Edificio principal", "equipo": "Protección facial", "resultado": "Cumple", "marca": "DELTA PLUS", "modelo": "FS20CPARC10", "serie": "41616-4", "caract": "Sin casco", "informe": "LE-45685-1", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "ANSI/ISEA Z89.1-2014 (R2019) / Z87.1-2020", "period": 6, "prox": "2027-05-26", "obs": "", "lab": "Underfire S.A."}, {"id": "sales-1", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Detector de tensión", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "VTO-5/36-U", "serie": "12/18-4821 0126", "caract": "Tipo contacto", "informe": "LE-45700", "fensayo": "2026-11-27", "femision": "2026-11-27", "norma": "IEC 61243-1:2003+A1:2009", "period": 6, "prox": "2027-05-27", "obs": "Reemplaza al detector 12/18-4821 0121 (LE-45697, rechazado). Cumple puntos 6.4.1 y 6.2.7. Tensión de umbral promedio 1,060 kV", "lab": "Underfire S.A."}, {"id": "sales-2", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Guantes de goma aislante", "resultado": "Cumple", "marca": "SUPERSAFE", "modelo": "SUP-2", "serie": "33813,4", "caract": "Clase 2 · Talla 9 · 360 mm", "informe": "LE-45686-1", "fensayo": "2026-11-30", "femision": "2026-11-30", "norma": "ASTM F496-20", "period": 6, "prox": "2027-05-30", "obs": "20 kV, 1 min. Corriente medida D 5,67 / I 5,05 mA (máx. 13,3)", "lab": "Underfire S.A."}, {"id": "sales-3", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Tubo aislante de salvamento", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "BS-45", "serie": "41641-1", "caract": "Largo 1,42 m", "informe": "LE-45688-1", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "IEC 60855-1:2016", "period": 6, "prox": "2027-05-26", "obs": "100 kV, 1 min", "lab": "Underfire S.A."}, {"id": "sales-4", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Tubo aislante universal", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "PV-36", "serie": "41610-7", "caract": "Largo 1,26 m", "informe": "LE-45690-2", "fensayo": "2026-11-26", "femision": "2026-11-26", "norma": "IEC 60855-1:2016", "period": 6, "prox": "2027-05-26", "obs": "100 kV, 1 min", "lab": "Underfire S.A."}, {"id": "sales-5", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Herramienta eléctrica", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "VC-300/25", "serie": "41578-4", "caract": "", "informe": "LE-45682-2", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "IEC 60900 / Manual fabricante", "period": 6, "prox": "2027-05-26", "obs": "Aprobado en ensayo eléctrico", "lab": "Underfire S.A."}, {"id": "sales-6", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Banqueta aislante", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "ST-66", "serie": "41606-6", "caract": "Clase 6 · Interior", "informe": "LE-45684-1", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "UNE 204001", "period": 6, "prox": "2027-05-26", "obs": "Producto nuevo. 70 kV, 3 min, 0,281 mA (máx. 2)", "lab": "Underfire S.A."}, {"id": "sales-7", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Cubre calzado", "resultado": "Cumple", "marca": "SERVUS", "modelo": "51584-ES", "serie": "33821,4", "caract": "Talla 12", "informe": "LE-45683-4", "fensayo": "2026-11-30", "femision": "2026-11-30", "norma": "ASTM F1116", "period": 6, "prox": "2027-05-30", "obs": "20 kV, 1 min", "lab": "Underfire S.A."}, {"id": "sales-8", "sala": "sales", "salaN": "Edificio de sales", "equipo": "Protección facial", "resultado": "Cumple", "marca": "DELTA PLUS", "modelo": "FS20CPARC10", "serie": "41616-3", "caract": "Sin casco", "informe": "LE-45685-4", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "ANSI/ISEA Z89.1-2014 (R2019) / Z87.1-2020", "period": 6, "prox": "2027-05-26", "obs": "", "lab": "Underfire S.A."}, {"id": "acc-1", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Detector de tensión", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "VTO-5/36-U", "serie": "A023022 12/23", "caract": "Tipo contacto", "informe": "LE-45698", "fensayo": "2026-11-27", "femision": "2026-11-27", "norma": "IEC 61243-1:2003+A1:2009", "period": 6, "prox": "2027-05-27", "obs": "Reemplaza al detector 12/18-4821 0117 (LE-45695, rechazado). Cumple puntos 6.4.1 y 6.2.7. Tensión de umbral promedio 2,540 kV", "lab": "Underfire S.A."}, {"id": "acc-2", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Guantes de goma aislante", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "SG-20 T9", "serie": "35017,2", "caract": "Clase 2 · Talla 9 · 360 mm", "informe": "LE-45687-2", "fensayo": "2026-11-30", "femision": "2026-11-30", "norma": "ASTM F496-20", "period": 6, "prox": "2027-05-30", "obs": "20 kV, 1 min. Corriente medida D 4,16 / I 4,26 mA (máx. 13,3)", "lab": "Underfire S.A."}, {"id": "acc-3", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Tubo aislante de salvamento", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "BS-45", "serie": "41614-4", "caract": "Largo 1,42 m", "informe": "LE-45688-2", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "IEC 60855-1:2016", "period": 6, "prox": "2027-05-26", "obs": "100 kV, 1 min", "lab": "Underfire S.A."}, {"id": "acc-4", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Tubo aislante universal", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "PV-36", "serie": "41610-1", "caract": "Largo 1,26 m", "informe": "LE-45690-1", "fensayo": "2026-11-26", "femision": "2026-11-26", "norma": "IEC 60855-1:2016", "period": 6, "prox": "2027-05-26", "obs": "100 kV, 1 min", "lab": "Underfire S.A."}, {"id": "acc-5", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Herramienta eléctrica", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "VC-300/25", "serie": "41578-8", "caract": "", "informe": "LE-45682-4", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "IEC 60900 / Manual fabricante", "period": 6, "prox": "2027-05-26", "obs": "Aprobado en ensayo eléctrico", "lab": "Underfire S.A."}, {"id": "acc-6", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Banqueta aislante", "resultado": "Cumple", "marca": "SOFAMEL", "modelo": "ST-66", "serie": "41748", "caract": "Clase 5 · Interior", "informe": "LE-45684-4", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "UNE 204001", "period": 6, "prox": "2027-05-26", "obs": "Producto nuevo. 50 kV, 3 min, 0,187 mA (máx. 2)", "lab": "Underfire S.A."}, {"id": "acc-7", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Cubre calzado", "resultado": "Cumple", "marca": "SERVUS", "modelo": "51584-ES", "serie": "35019,9", "caract": "Talla 12½", "informe": "LE-45683-3", "fensayo": "2026-11-30", "femision": "2026-11-30", "norma": "ASTM F1116", "period": 6, "prox": "2027-05-30", "obs": "20 kV, 1 min", "lab": "Underfire S.A."}, {"id": "acc-8", "sala": "acc", "salaN": "Edificio de aeros ACC", "equipo": "Protección facial", "resultado": "Cumple", "marca": "DELTA PLUS", "modelo": "FS20CPARC10", "serie": "33822-4", "caract": "Sin casco", "informe": "LE-45685-3", "fensayo": "2026-11-26", "femision": "2026-11-27", "norma": "ANSI/ISEA Z89.1-2014 (R2019) / Z87.1-2020", "period": 6, "prox": "2027-05-26", "obs": "", "lab": "Underfire S.A."}];
+const SALAS=[{k:'principal',n:'Edificio principal'},{k:'sales',n:'Edificio de sales'},{k:'acc',n:'Edificio de aeros ACC'}];
+const SPEC={
+ 'Detector de tensión':[['func','Autotest / prueba funcional OK','Señal luminosa y acústica'],['bat','Pilas o batería en buen estado']],
+ 'Guantes de goma aislante':[['infl','Prueba de inflado sin fugas'],['ozono','Sin pinchazos, grietas por ozono ni zonas pegajosas']],
+ 'Tubo aislante de salvamento':[['fis','Superficie aislante sin fisuras ni marcas de descarga'],['acop','Gancho, cabezal y acoples en buen estado']],
+ 'Tubo aislante universal':[['fis','Superficie aislante sin fisuras ni marcas de descarga'],['acop','Cabezal y acoples en buen estado']],
+ 'Herramienta eléctrica':[['ais','Aislación sin cortes, desgaste ni quemaduras'],['rot','Rotulado de clase/tensión legible']],
+ 'Banqueta aislante':[['sup','Superficie aislante sin cortes ni perforaciones'],['pat','Patas y estructura firmes']],
+ 'Cubre calzado':[['sue','Suela y caña sin cortes, desgaste ni perforaciones']],
+ 'Protección facial':[['vis','Visor sin rayas, fisuras ni opacidad'],['arn','Arnés y ajuste en buen estado']]
+};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmt=s=>{if(!s)return '—';const[y,m,d]=String(s).split('-');return d+'-'+m+'-'+y};
+const dias=s=>Math.round((pd(s)-pd(today()))/864e5);
+function isoWeek(d){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()-((t.getDay()+6)%7)+3);const f=new Date(t.getFullYear(),0,4);const w=1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7);return t.getFullYear()+'-S'+pad(w)}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const salaN=k=>(SALAS.find(s=>s.k===k)||{n:k}).n;
+const eppOf=k=>INV.filter(e=>e.sala===k);
+const byId=id=>INV.find(e=>e.id===id);
+function checks(e){
+ const id=[['marca','Marca y modelo coinciden',e.marca+' · '+e.modelo],['serie','N° de serie coincide',e.serie]];
+ if(e.caract)id.push(['caract','Características coinciden',e.caract]);
+ id.push(['etq','Etiqueta de ensayo presente y legible','Informe '+e.informe]);
+ id.push(['vig','Certificación vigente según etiqueta','Próxima recertificación '+fmt(e.prox)]);
+ return [['Ubicación',[['sala','Se encuentra en su sala designada',e.salaN]]],['Identificación (contra el registro)',id],
+  ['Estado',[['dano','Sin daños visibles','Cortes, grietas, deformaciones o quemaduras'],['limpio','Limpio y seco'],['guard','Guardado en su bolso, estuche o soporte'],...(SPEC[e.equipo]||[])]]];
+}
+const keys=e=>checks(e).flatMap(g=>g[1].map(x=>x[0]));
+const labelOf=(id,k)=>{const e=byId(id);if(!e)return k;for(const g of checks(e))for(const x of g[1])if(x[0]===k)return x[1];return k};
+const VT={s:'Sí',n:'No',a:'N/A'};
+
+function tally(d){let si=0,no=0,na=0;const c=v=>{if(v==='s')si++;else if(v==='n')no++;else if(v==='a')na++};
+ Object.values(d.inv||{}).forEach(c);Object.values(d.items||{}).forEach(o=>Object.values(o||{}).forEach(c));return{si,no,na}}
+function fails(d){const out=[];const snap=id=>(d.epp||[]).find(x=>x.id===id)||byId(id)||{equipo:id,serie:''};
+ for(const[id,v]of Object.entries(d.inv||{}))if(v==='n'){const e=snap(id);out.push(`${e.equipo} (S/N ${e.serie}): no está en la sala`)}
+ for(const[id,o]of Object.entries(d.items||{})){if(d.inv&&d.inv[id]==='n')continue;const e=snap(id);for(const[k,v]of Object.entries(o||{}))if(v==='n')out.push(`${e.equipo} (S/N ${e.serie}): ${labelOf(id,k)} → No`)}
+ return out}
+function norm(id,d){if(!d||typeof d!=='object')return null;const o=x=>x&&typeof x==='object'?x:{};
+ return{id,sala:String(d.sala||''),fecha:String(d.fecha||''),semana:String(d.semana||''),ts:+d.ts||0,por:String(d.por||'—'),inv:o(d.inv),items:o(d.items),obs:String(d.obs||''),
+  res:{si:+(d.res&&d.res.si)||0,no:+(d.res&&d.res.no)||0,na:+(d.res&&d.res.na)||0},epp:Array.isArray(d.epp)?d.epp:[]}}
+
+function q(e,c,label,sub,val,na=true){
+ const b=(v,t)=>`<button type="button" class="${v}" aria-pressed="${val===v}" data-act="ans" data-e="${esc(e)}" data-c="${esc(c)}" data-v="${v}">${t}</button>`;
+ return `<div class="q"><p>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</p><div class="seg" role="group" aria-label="${esc(label)}">${b('s','Sí')}${b('n','No')}${na?b('a','N/A'):''}</div></div>`}
+
+function missing(){const E=eppOf(D.sala),n=E.length,st=D.step;
+ if(st===0)return E.filter(e=>!D.inv[e.id]).length+(D.por.trim()?0:1);
+ if(st<=n){const e=E[st-1],it=D.items[e.id]||{};return keys(e).filter(k=>!it[k]).length}return 0}
+
+function run(){
+ const E=eppOf(D.sala),n=E.length,st=D.step;
+ let h=`<div class="runhd"><div class="rh"><b>${esc(salaN(D.sala))}</b><button class="lnk" data-act="home">Guardar borrador y salir</button></div><div class="meta">${st===0?'Paso 1 · Inventario de la sala':st<=n?`EPP ${st} de ${n}`:'Cierre y observaciones'}</div><div class="bar"><span style="width:${Math.round(st/(n+1)*100)}%"></span></div></div>`;
+ if(st===0){
+  h+=`<div class="card"><label class="f" for="por">Realizado por</label><input class="t" id="por" value="${esc(D.por)}" placeholder="Nombre del mantenedor" autocomplete="name"><p class="hint">Fecha ${fmt(D.fecha)} · semana ${esc(D.semana.split('-S')[1])}</p></div>
+  <div class="card"><h3>¿Están todos los EPP en la sala?</h3><p class="hint" style="margin:0 0 6px">Confirma la presencia de cada equipo antes de revisarlos uno a uno.</p>${E.map(e=>q('__inv',e.id,e.equipo,`${e.marca} ${e.modelo} · S/N ${e.serie}`,D.inv[e.id],false)).join('')}</div>`;
+ }else if(st<=n){
+  const e=E[st-1],it=D.items[e.id]||{},dd=dias(e.prox),cc=dd<0?'bad':dd<=30?'warn':'ok';
+  const data=[['Resultado último ensayo',e.resultado],['Marca',e.marca],['Modelo',e.modelo],['N° de serie',e.serie],['Características',e.caract],['N° informe',e.informe],['Fecha ensayo',fmt(e.fensayo)],['Fecha emisión',fmt(e.femision)],['Norma / método',e.norma],['Periodicidad',e.period+' meses'],['Próxima recertificación',fmt(e.prox)],['Laboratorio',e.lab]];
+  h+=`<div class="card"><div class="meta">${esc(e.salaN)}</div><h3>${esc(e.equipo)}</h3><span class="cert ${cc}">${dd<0?`Certificación vencida hace ${-dd} días`:`Certificación vigente · ${dd} días restantes`}</span>${D.inv[e.id]==='n'?'<div class="banner err">Marcado como ausente en el inventario: se dejó “No” en ubicación y N/A en el resto. Corrige si corresponde.</div>':''}
+  <dl class="dat">${data.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b||'—')}</dd></div>`).join('')}</dl>${e.obs?`<p class="hint">Obs. del informe: ${esc(e.obs)}</p>`:''}</div>
+  <div class="card">${checks(e).map(([g,qs])=>`<div class="grp">${esc(g)}</div>`+qs.map(([k,l,s])=>q(e.id,k,l,s,it[k])).join('')).join('')}</div>`;
+ }else{
+  const r=tally(D),f=fails({...D,epp:E});
+  h+=`<div class="card"><h3>Resumen</h3><div class="sum"><div><b style="color:var(--si)">${r.si}</b>Sí</div><div><b style="color:var(--no)">${r.no}</b>No</div><div><b>${r.na}</b>N/A</div></div>${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos: todos los EPP conformes y en su sala.</p>'}</div>
+  <div class="card"><label class="f" for="obs">Observaciones</label><textarea id="obs" placeholder="Comentarios, acciones tomadas, EPP faltante o a reponer…">${esc(D.obs)}</textarea></div>`;
+  if(errMsg)h+=`<div class="banner err">${esc(errMsg)}</div>`;
+  h+=cfg.to.length?`<div class="banner">Al guardar se abrirá tu app de correo dirigida a: ${esc(cfg.to.join(', '))}.${navigator.onLine?'':' Sin señal: el correo saldrá cuando recuperes conexión.'}</div>`:'<div class="banner err">No hay correos de supervisión configurados: el checklist se guardará en el teléfono y podrás enviarlo después desde Ajustes de correo.</div>';
+ }
+ const m=missing();
+ if(st<=n)h+=`<p class="hint" id="miss">${m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}</p>`;
+ h+=`<div class="nav">${st>0?'<button class="btn" data-act="prev">Anterior</button>':''}${st<=n?`<button class="btn pri" id="next" data-act="next" ${m?'disabled':''}>Siguiente</button>`:`<button class="btn pri" data-act="save" ${saving?'disabled':''}>${saving?'Guardando…':'Guardar y enviar por correo'}</button>`}</div>`;
+ return h}
+
+
+const CODE_RE=/EPP1\.[A-Za-z0-9_-]+/g;
+function findCodes(txt){const out=[];const br=/\[\[\s*(EPP1\.[A-Za-z0-9_\-\s=]+?)\s*\]\]/g;let m;while(m=br.exec(txt))out.push(m[1].replace(/[\s=]/g,''));(txt.replace(br,' ').match(CODE_RE)||[]).forEach(c=>out.push(c));return[...new Set(out)]}
+function b64e(str){const by=new TextEncoder().encode(str);let s='';for(const b of by)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const by=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)by[i]=bin.charCodeAt(i);return new TextDecoder().decode(by)}
+function encodeRec(r){const E=eppOf(r.sala);
+ return 'EPP1.'+b64e(JSON.stringify({s:r.sala,f:r.fecha,w:r.semana,t:r.ts,p:r.por,i:E.map(e=>(r.inv||{})[e.id]||'-').join(''),a:E.map(e=>{const it=(r.items||{})[e.id]||{};return keys(e).map(k=>it[k]||'-').join('')}),o:r.obs||''}))}
+function decodeRec(code){let j;try{j=JSON.parse(b64d(code.slice(5)))}catch(e){return null}
+ if(!j||!SALAS.find(s=>s.k===j.s)||!+j.t)return null;const E=eppOf(j.s),inv={},items={},ok=v=>v==='s'||v==='n'||v==='a';
+ E.forEach((e,x)=>{const v=String(j.i||'')[x];if(ok(v))inv[e.id]=v;const str=String((j.a||[])[x]||''),o={};keys(e).forEach((k,y)=>{if(ok(str[y]))o[k]=str[y]});items[e.id]=o});
+ const r={sala:j.s,fecha:String(j.f||''),semana:String(j.w||''),ts:+j.t,por:String(j.p||'—').slice(0,80),uid:'',inv,items,obs:String(j.o||'').slice(0,4000),origen:'correo'};
+ r.res=tally(r);r.epp=E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox}));return r}
+
+const DEF_CFG={to:[],cc:[]};
+const LK='eppm:draft:',RK='eppm:recs',CK='eppm:cfg';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const app=document.getElementById('app');
+let cfg=Object.assign({to:[],cc:[]},DEF_CFG,lsGet(CK)||{});
+let S={view:'home',id:null,del:false},D=null,saving=false,errMsg='';
+const db=null;
+const recs=()=>{const r=lsGet(RK);return Array.isArray(r)?r.filter(x=>x&&x.id):[]};
+document.getElementById('wk').textContent='Semana '+isoWeek(new Date()).split('-S')[1]+' · '+fmt(today());
+const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+
+function summaryText(r){const f=fails(r);return `Checklist semanal EPP – ${salaN(r.sala)}\nFecha: ${fmt(r.fecha)} (semana ${String(r.semana).split('-S')[1]||''}) · Realizado por: ${r.por}\nResultado: ${r.res.si} Sí, ${r.res.no} No, ${r.res.na} N/A\n`+(f.length?'Hallazgos:\n'+f.map(x=>'- '+x).join('\n'):'Sin hallazgos: todos los EPP conformes y en su sala.')+`\nObservaciones: ${r.obs||'—'}`}
+const subject=r=>`Checklist EPP – ${salaN(r.sala)} – ${fmt(r.fecha)}`+(fails(r).length?` – ${fails(r).length} hallazgo(s)`:'');
+const mailText=r=>summaryText(r)+'\n\n--- Código para importar al historial (no modificar) ---\n[['+encodeRec(r)+']]';
+function markSent(id){const all=recs(),x=all.find(z=>z.id===id);if(x){x.mailedAt=Date.now();lsSet(RK,all)}}
+function mailUrl(r){const q=[];if(cfg.cc.length)q.push('cc='+encodeURIComponent(cfg.cc.join(',')));
+ q.push('subject='+encodeURIComponent(subject(r)));
+ q.push('body='+encodeURIComponent(mailText(r)));
+ return 'mailto:'+cfg.to.map(encodeURIComponent).join(',')+'?'+q.join('&')}
+function sendMail(id){const r=recs().find(x=>x.id===id);if(!r)return;markSent(id);render(true);window.location.href=mailUrl(r)}
+function toast(t){const el=document.getElementById('toast');el.innerHTML=`<div class="toast">${esc(t)}</div>`;setTimeout(()=>{el.innerHTML=''},2400)}
+const when=ts=>{const d=new Date(ts);return fmt(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+
+function home(){
+ const wk=isoWeek(new Date()),R=recs().sort((a,b)=>b.ts-a.ts);let h='<div class="tools"><button class="lnk" data-act="cfg">Ajustes de correo</button></div>';
+ if(!navigator.onLine)h+='<div class="banner">Sin señal: puedes completar checklists igual; el correo sale al recuperar señal.</div>';
+ if(!cfg.to.length)h+=`<div class="banner err">No hay correos de supervisores configurados. <button class="lnk" data-act="cfg">Configurar</button></div>`;
+ const pend=R.filter(r=>!r.mailedAt).length;if(pend)h+=`<div class="banner">${pend} checklist(s) guardado(s) sin enviar por correo.</div>`;
+ h+='<h2>Elige la sala a revisar</h2><div class="rooms">'+SALAS.map(s=>{
+  const rr=R.filter(r=>r.sala===s.k),w=rr.find(r=>r.semana===wk),dr=lsGet(LK+s.k),nf=w?fails(w).length:0;
+  const st=w?(nf?['bad',`Revisada esta semana · ${nf} hallazgo(s)`]:['ok','Revisada esta semana · conforme']):['pend','Pendiente esta semana (en este teléfono)'];
+  return `<div class="room"><h3>${esc(s.n)}</h3><span class="st ${st[0]}"><i></i>${esc(st[1])}</span><span class="meta">${eppOf(s.k).length} EPP · ${rr[0]?'Última en este teléfono '+fmt(rr[0].fecha):'Sin revisiones en este teléfono'}</span><button class="btn pri" data-act="start" data-s="${s.k}">${dr?'Continuar borrador':'Iniciar checklist'}</button>${dr?`<button class="lnk" data-act="discard" data-s="${s.k}">Descartar borrador</button>`:''}</div>`}).join('')+'</div>';
+ h+='<h2>Enviados desde este teléfono</h2>'+(R.length?'<div class="hist">'+R.slice(0,60).map(r=>`<button class="hrow" data-act="open" data-id="${esc(r.id)}"><span><b>${esc(salaN(r.sala))}</b><br><span class="meta">${fmt(r.fecha)} · ${esc(r.por)}</span></span><span class="chips"><span class="chip ${r.res.no?'no':''}">${r.res.no} No</span><span class="chip ${r.mailedAt?'':'no'}">${r.mailedAt?'Enviado':'Sin enviar'}</span></span></button>`).join('')+'</div>':'<p class="hint">Aún no hay checklists guardados en este teléfono.</p>');
+ return h}
+
+function detail(){const r=recs().find(x=>x.id===S.id);if(!r)return '<p class="hint">No se encontró el checklist.</p><button class="btn" data-act="home">Volver</button>';
+ const f=fails(r);
+ return `<div class="row" style="margin:0 0 6px"><button class="lnk" data-act="home">← Volver</button></div>
+ <div class="card"><div class="meta">Checklist semanal EPP</div><h3>${esc(salaN(r.sala))}</h3><p class="meta" style="margin:0">${fmt(r.fecha)} · Realizado por ${esc(r.por)}</p>
+ <div class="sum" style="margin-top:14px"><div><b style="color:var(--si)">${r.res.si}</b>Sí</div><div><b style="color:var(--no)">${r.res.no}</b>No</div><div><b>${r.res.na}</b>N/A</div></div>
+ ${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos.</p>'}
+ <div class="grp" style="margin-top:16px">Observaciones</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(r.obs||'—')}</p>
+ <div class="banner ${r.mailedAt?'ok':''}">${r.mailedAt?'Correo generado el '+when(r.mailedAt)+'. Si no alcanzaste a enviarlo, vuelve a hacerlo.':'Aún no se ha enviado.'}</div>
+ <div class="row"><button class="btn pri" data-act="mail" data-id="${esc(r.id)}">${r.mailedAt?'Enviar de nuevo por correo':'Enviar por correo'}</button></div>
+ <p class="hint">Para: ${esc(cfg.to.join(', ')||'— sin configurar —')}${cfg.cc.length?' · CC: '+esc(cfg.cc.join(', ')):''}</p></div>
+ <div class="card"><label class="f" for="code">Código para importar al historial</label><textarea class="code t" id="code" readonly>${esc(encodeRec(r))}</textarea>
+ <div class="row"><button class="btn" data-act="copy">Copiar código</button><button class="lnk" data-act="del">${S.del?'Confirmar: eliminar de este teléfono':'Eliminar de este teléfono'}</button></div></div>`}
+
+function settings(){return `<div class="row" style="margin:0 0 6px"><button class="lnk" data-act="home">← Volver</button></div>
+ <div class="card"><h3>Correos de supervisión</h3><p class="hint" style="margin:0 0 12px">Un correo por línea. Queda guardado en este teléfono.</p>
+ <label class="f" for="to">Para</label><textarea id="to" class="t" style="min-height:100px" placeholder="supervisor@empresa.cl">${esc(cfg.to.join('\n'))}</textarea>
+ <label class="f" for="cc" style="margin-top:14px">Con copia (CC)</label><textarea id="cc" class="t" style="min-height:80px">${esc(cfg.cc.join('\n'))}</textarea>
+ ${errMsg?`<div class="banner err">${esc(errMsg)}</div>`:''}<div class="row"><button class="btn pri" data-act="savecfg">Guardar</button></div></div>`}
+
+function render(keep){const y=window.scrollY;app.innerHTML=S.view==='run'&&D?run():S.view==='detail'?detail():S.view==='cfg'?settings():home();if(keep)window.scrollTo(0,y)}
+const persist=()=>{if(D)lsSet(LK+D.sala,D)};
+function start(k){let d=lsGet(LK+k);if(!d||typeof d!=='object'||!d.inv)d={sala:k,por:lsGet('eppm:por')||'',inv:{},items:{},pre:{},obs:'',step:0};
+ d.fecha=today();d.semana=isoWeek(new Date());d.pre=d.pre||{};D=d;errMsg='';persist();S.view='run';render();window.scrollTo(0,0)}
+function save(){if(saving||!D)return;const E=eppOf(D.sala),ts=Date.now(),id=D.sala+'-'+ts;
+ const r={id,sala:D.sala,fecha:D.fecha,semana:D.semana,ts,por:D.por.trim(),inv:D.inv,items:D.items,obs:D.obs.trim(),res:tally(D),epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox})),mailedAt:null};
+ const all=recs();all.push(r);if(!lsSet(RK,all)){errMsg='No se pudo guardar en el teléfono (almacenamiento no disponible).';render(true);return}
+ lsSet(LK+D.sala,null);D=null;S={view:'detail',id,del:false};render();window.scrollTo(0,0);
+ if(cfg.to.length)sendMail(id);else toast('Guardado. Configura los correos para enviarlo.')}
+
+app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='start')start(b.dataset.s);
+ else if(a==='discard'){lsSet(LK+b.dataset.s,null);render(true)}
+ else if(a==='home'){persist();D=null;errMsg='';S={view:'home',id:null,del:false};render();window.scrollTo(0,0)}
+ else if(a==='open'){S={view:'detail',id:b.dataset.id,del:false};render();window.scrollTo(0,0)}
+ else if(a==='cfg'){errMsg='';S={view:'cfg'};render();window.scrollTo(0,0)}
+ else if(a==='savecfg'){const p=id=>document.getElementById(id).value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);const to=p('to'),cc=p('cc'),bad=[...to,...cc].filter(x=>!EMAIL.test(x));
+  if(bad.length){errMsg='Revisa estos correos: '+bad.join(', ');render(true);return}cfg={to,cc};lsSet(CK,cfg);errMsg='';S={view:'home'};render();toast('Correos guardados')}
+ else if(a==='ans'){const e=b.dataset.e,c=b.dataset.c,v=b.dataset.v;
+  if(e==='__inv'){D.inv[c]=v;const ep=byId(c);
+   if(v==='n'&&ep&&!Object.keys(D.items[c]||{}).length){const o={};keys(ep).forEach(k=>o[k]='a');o.sala='n';D.items[c]=o;D.pre[c]=true}
+   if(v==='s'&&D.pre[c]){delete D.items[c];delete D.pre[c]}}
+  else{(D.items[e]=D.items[e]||{})[c]=v;delete D.pre[e]}
+  persist();render(true)}
+ else if(a==='next'){if(missing())return;D.step++;persist();render();window.scrollTo(0,0)}
+ else if(a==='prev'){D.step=Math.max(0,D.step-1);persist();render();window.scrollTo(0,0)}
+ else if(a==='save')save();
+ else if(a==='mail')sendMail(b.dataset.id);
+ else if(a==='copy'){const ta=document.getElementById('code');const done=()=>toast('Código copiado');
+  try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();document.execCommand('copy');done()})}catch(e){ta.select();try{document.execCommand('copy');done()}catch(x){}}}
+ else if(a==='del'){if(!S.del){S.del=true;render(true);return}lsSet(RK,recs().filter(r=>r.id!==S.id));S={view:'home'};render();toast('Eliminado del teléfono')}
+});
+app.addEventListener('input',ev=>{const t=ev.target;if(!D)return;
+ if(t.id==='por'){D.por=t.value;lsSet('eppm:por',t.value);persist();const m=missing(),nb=document.getElementById('next'),mi=document.getElementById('miss');if(nb)nb.disabled=!!m;if(mi)mi.textContent=m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}
+ if(t.id==='obs'){D.obs=t.value;persist()}});
+const refresh=()=>{const a=document.activeElement;if(S.view!=='run'&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))render(true)};
+window.addEventListener('online',refresh);window.addEventListener('offline',refresh);
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
