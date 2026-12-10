@@ -171,7 +171,7 @@ function run(){
   h+=`<div class="card"><h3>Resumen</h3><div class="sum"><div><b style="color:var(--si)">${r.si}</b>Sí</div><div><b style="color:var(--no)">${r.no}</b>No</div><div><b>${r.na}</b>N/A</div></div>${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos: todos los EPP conformes y en su sala.</p>'}</div>
   <div class="card"><label class="f" for="obs">Observaciones</label><textarea id="obs" placeholder="Comentarios, acciones tomadas, EPP faltante o a reponer…">${esc(D.obs)}</textarea></div>`;
   if(errMsg)h+=`<div class="banner err">${esc(errMsg)}</div>`;
-  h+=HAS_SCRIPT?`<div class="banner">Al guardar, el checklist se envía directo a supervisión${cfg.to.length?' ('+esc(cfg.to.join(', '))+')':''}.${navigator.onLine?'':' Sin señal: queda en cola y sale solo al volver la conexión.'}</div>`:cfg.to.length?`<div class="banner">Al guardar se abrirá tu app de correo dirigida a: ${esc(cfg.to.join(', '))}.${navigator.onLine?'':' Sin señal: el correo saldrá cuando recuperes conexión.'}</div>`:'<div class="banner err">No hay correos de supervisión configurados: el checklist se guardará en el teléfono y podrás enviarlo cuando se configuren los correos.</div>';
+  h+=HAS_SCRIPT?`<div class="banner">Al guardar, el checklist se envía directo a supervisión.${navigator.onLine?'':' Sin señal: queda en cola y sale solo al volver la conexión.'}</div>`:cfg.to.length?`<div class="banner">Al guardar se abrirá tu app de correo con el checklist listo para enviar a supervisión.${navigator.onLine?'':' Sin señal: el correo saldrá cuando recuperes conexión.'}</div>`:'<div class="banner err">No hay correos de supervisión configurados: el checklist se guardará en el teléfono y podrás enviarlo cuando se configuren los correos.</div>';
  }
  const m=missing();
  if(st<=n)h+=`<p class="hint" id="miss">${m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}</p>`;
@@ -251,7 +251,7 @@ function detail(){const r=recs().find(x=>x.id===S.id);if(!r)return '<p class="hi
  <div class="grp" style="margin-top:16px">Observaciones</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(r.obs||'—')}</p>
  ${HAS_SCRIPT&&r.q?`<div class="banner ${r.sentAt?'ok':''}">${r.sentAt?'Enviado a supervisión el '+when(r.sentAt)+'.':'En cola: se enviará automáticamente cuando haya señal.'+(r.err?' '+esc(r.err):'')}</div>`:`<div class="banner ${r.mailedAt?'ok':''}">${r.mailedAt?'Correo generado el '+when(r.mailedAt)+'. Si no alcanzaste a enviarlo, vuelve a hacerlo.':'Aún no se ha enviado.'}</div>`}
  <div class="row">${HAS_SCRIPT&&r.q?(r.sentAt?'':'<button class="btn pri" data-act="retry">Enviar ahora</button>')+`<button class="lnk" data-act="mail" data-id="${esc(r.id)}">Enviar con app de correo (respaldo)</button>`:`<button class="btn pri" data-act="mail" data-id="${esc(r.id)}">${r.mailedAt?'Enviar de nuevo por correo':'Enviar por correo'}</button>`}</div>
- <p class="hint">Para: ${esc(cfg.to.join(', ')||'— sin configurar —')}${cfg.cc.length?' · CC: '+esc(cfg.cc.join(', ')):''}</p></div>
+ </div>
  <div class="card"><label class="f" for="code">Código para importar al historial</label><textarea class="code t" id="code" readonly>${esc(encodeRec(r))}</textarea>
  <div class="row"><button class="btn" data-act="copy">Copiar código</button><button class="lnk" data-act="del">${S.del?'Confirmar: eliminar de este teléfono':'Eliminar de este teléfono'}</button></div></div>`}
 
