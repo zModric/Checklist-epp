@@ -1,34 +1,35 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#283098">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Checklist EPP">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
 <title>Checklist EPP</title>
 <script>window.__bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;document.dispatchEvent(new Event('bip'))});addEventListener('appinstalled',()=>{window.__installed=true;document.dispatchEvent(new Event('bip'))});</script>
 <style>
-/* VOICE: práctico, de terreno, legible bajo el sol y con guantes
-   IDEA: la tarjeta de inspección colgada del equipo, con cinta de peligro
+/* VOICE: herramienta de terreno, clara y sobria, con identidad corporativa
+   IDEA: la hoja de inspección membretada de Operador Atacama
    PICTURE: el propio checklist, filas grandes Sí / No / N/A
-   COLOUR and TYPE: negro, amarillo seguridad; verde/rojo solo para respuestas; Archivo ancho
-   LAYOUT: una columna calma, barra de navegación fija abajo */
-:root{color-scheme:light dark;--bg:light-dark(#f3f3ef,#0f1113);--card:light-dark(#fff,#1a1d20);--ink:light-dark(#111,#ececec);--mute:light-dark(#5b5f64,#9ca1a7);--line:light-dark(#dddcd5,#2b2f33);--yel:#ffcc00;--si:light-dark(#17803f,#3fcf80);--no:light-dark(#c8102e,#ff5d68);--na:light-dark(#5f6469,#a3a8ad);--soft:light-dark(#f7f7f4,#15181a);--on:light-dark(#fff,#111)}
+   COLOUR and TYPE: azul COX dominante, rojo Acciona como acento, degradado COX en detalles; Archivo
+   LAYOUT: membrete blanco con logo, una columna calma, barra fija abajo */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5fa,#0e1020);--card:light-dark(#fff,#181b2e);--ink:light-dark(#111,#ececec);--mute:light-dark(#5b5f64,#9ca1a7);--line:light-dark(#dfe1ec,#2a2e45);--yel:#f0a500;--nav:light-dark(#283098,#8e95f2);--navb:light-dark(#283098,#3b44b8);--red:#e52a30;--grad:linear-gradient(90deg,#2bb0c0,#e86868 50%,#283098);--si:light-dark(#17803f,#3fcf80);--no:light-dark(#c8102e,#ff5d68);--na:light-dark(#5f6469,#a3a8ad);--soft:light-dark(#f6f7fb,#13162a);--on:light-dark(#fff,#111)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #2bb0c0;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><style>
-.top{background:#111;color:#fff;padding:24px max(5vw,16px) 22px;position:relative}
-.top::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#111 14px 28px)}
-.top h1{margin:8px 0 2px;font-size:clamp(26px,5vw,40px);line-height:1.05;font-stretch:112%;font-weight:800;text-wrap:balance}
-.top p{margin:0;color:#c9c9c9;font-size:15px}
-.wk{display:inline-block;margin-top:10px;background:var(--yel);color:#111;font-weight:700;padding:3px 10px;border-radius:4px;font-size:14px;white-space:nowrap}
+.top{background:#fff;color:#111;padding:18px max(5vw,16px) 20px;position:relative;border-bottom:1px solid #e3e5ee}
+.top .logo{display:block;height:54px;width:auto;max-width:100%;margin-bottom:12px}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:var(--grad)}
+.top h1{margin:4px 0 2px;font-size:clamp(25px,4.6vw,36px);line-height:1.08;font-weight:800;color:#283098;text-wrap:balance}
+.top p{margin:0;color:#5d6170;font-size:15px}
+.wk{display:inline-block;margin-top:10px;background:#283098;color:#fff;font-weight:700;padding:3px 10px;border-radius:4px;font-size:14px;white-space:nowrap}
 .wrap{max-width:860px;margin:0 auto;padding:18px max(4vw,14px) 130px}
 </style><style>
-h2{font-size:22px;line-height:1.15;margin:26px 0 10px;font-stretch:108%}
+h2{font-size:22px;line-height:1.15;margin:26px 0 10px;font-stretch:100%}
 .banner{padding:10px 14px;border-radius:8px;margin:10px 0;font-size:15px;background:light-dark(#fff4c2,#3a3110);color:light-dark(#5a4500,#ffe28a)}
 .banner.err{background:light-dark(#fde5e8,#3a1418);color:var(--no)}
 .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
@@ -39,7 +40,7 @@ h2{font-size:22px;line-height:1.15;margin:26px 0 10px;font-stretch:108%}
 .st.ok i{background:var(--si)}.st.pend i{background:var(--yel)}.st.bad i{background:var(--no)}
 .meta{color:var(--mute);font-size:14px}
 .btn{min-height:46px;padding:0 18px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
-.btn.pri{background:light-dark(#111,var(--yel));color:light-dark(#fff,#111);border-color:transparent}
+.btn.pri{background:var(--navb);color:#fff;border-color:transparent}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .lnk{background:none;border:0;color:var(--mute);font-weight:700;cursor:pointer;min-height:44px;padding:0 4px;text-decoration:underline}
 .hist{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -54,9 +55,9 @@ select{min-height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--l
 </style><style>
 .runhd{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .rh{display:flex;justify-content:space-between;align-items:center;gap:10px}.rh b{font-size:18px}
-.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.bar span{display:block;height:100%;background:var(--yel);transition:width .3s}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.bar span{display:block;height:100%;background:var(--grad);transition:width .3s}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
-.card h3{margin:2px 0 8px;font-size:23px;line-height:1.15;font-stretch:106%}
+.card h3{margin:2px 0 8px;font-size:23px;line-height:1.15;font-stretch:100%}
 dl.dat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 16px;margin:14px 0 0}
 dl.dat div{border-top:1px solid var(--line);padding-top:6px}
 dt{font-size:13px;color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
@@ -86,7 +87,7 @@ details.ep{border-top:1px solid var(--line);padding:10px 0}details.ep summary{cu
 .ans{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;padding:4px 0}
 .v-s{color:var(--si);font-weight:800}.v-n{color:var(--no);font-weight:800}.v-a{color:var(--na);font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:9px;font-weight:700;z-index:20}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#283098;color:#fff;padding:10px 16px;border-radius:9px;font-weight:700;z-index:20}
 </style>
 <style>
 .inst{text-align:center;padding:28px 18px}.inst img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -99,7 +100,7 @@ details.ep{border-top:1px solid var(--line);padding:10px 0}details.ep summary{cu
 textarea.code{min-height:90px;font:13px/1.4 ui-monospace,monospace;word-break:break-all}
 .ok{background:light-dark(#e3f4ea,#12301f);color:var(--si)}
 </style></head><body>
-<header class="top"><h1>Checklist EPP · salas eléctricas</h1><p>Funciona sin señal · envía por correo a supervisión</p><span class="wk" id="wk"></span></header>
+<header class="top"><img class="logo" src="logo.png" alt="Acciona y COX · Operador Atacama"><h1>Checklist EPP · salas eléctricas</h1><p>Funciona sin señal · envía por correo a supervisión</p><span class="wk" id="wk"></span></header>
 <main class="wrap" id="app"><p class="hint">Cargando…</p></main>
 <div id="toast"></div>
 <script src="config.js"></script>
@@ -316,6 +317,7 @@ app.addEventListener('input',ev=>{const t=ev.target;if(!D)return;
 const refresh=()=>{const a=document.activeElement;if(S.view!=='run'&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))render(true)};
 window.addEventListener('online',()=>{flush();refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});setInterval(flush,30000);window.addEventListener('offline',refresh);
 render();
+if(location.hash==='#app'){history.replaceState(null,'',location.pathname+location.search+'#app');addEventListener('load',()=>setTimeout(()=>scrollTo(0,0),50))}
 flush();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
