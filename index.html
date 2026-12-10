@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Checklist EPP">
@@ -91,6 +91,9 @@ details.ep{border-top:1px solid var(--line);padding:10px 0}details.ep summary{cu
 <style>
 .inst{text-align:center;padding:28px 18px}.inst img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .inst h3{margin:16px 0 6px}.inst .btn{width:100%;max-width:340px;min-height:56px;font-size:18px;margin-top:18px}
+.steps.ios{list-style:none;padding:0;counter-reset:n}.steps.ios li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ico{flex:none;width:48px;height:48px;border-radius:12px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center}.ico img{width:40px;height:40px;border-radius:9px}.ico-t{font-size:12px;font-weight:800;color:#0a84ff}
+.arrow{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0a84ff;color:#fff;font-weight:800;padding:8px 14px;border-radius:99px;animation:bob 1.4s ease-in-out infinite;white-space:nowrap}@keyframes bob{50%{transform:translate(-50%,-6px)}}
 .steps{text-align:left;max-width:380px;margin:16px auto 0;padding-left:22px}.steps li{margin:8px 0}
 .tools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:-6px}
 textarea.code{min-height:90px;font:13px/1.4 ui-monospace,monospace;word-break:break-all}
@@ -256,12 +259,22 @@ function detail(){const r=recs().find(x=>x.id===S.id);if(!r)return '<p class="hi
  <div class="row"><button class="btn" data-act="copy">Copiar código</button><button class="lnk" data-act="del">${S.del?'Confirmar: eliminar de este teléfono':'Eliminar de este teléfono'}</button></div></div>`}
 
 const IS_APP=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true||location.hash==='#app';
+const SV={share:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',add:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>'};
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function installView(){
  let h=`<div class="card inst"><img src="icon-192.png" alt=""><h3>Checklist EPP · salas eléctricas</h3><p class="hint" style="margin:0">Instala la aplicación en tu teléfono. Después ábrela desde su ícono: funciona sin señal.</p>`;
  if(window.__installed)h+='<div class="banner ok">Aplicación instalada. Ciérrala aquí y ábrela desde el ícono <b>Checklist EPP</b> en tu pantalla de inicio.</div>';
  else if(window.__bip)h+='<button class="btn pri" data-act="install">Instalar aplicación</button>';
- else if(IOS)h+='<ol class="steps"><li>Abre este enlace en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (cuadro con flecha hacia arriba).</li><li>Elige <b>Agregar a inicio</b> y luego <b>Agregar</b>.</li><li>Abre la app desde el ícono <b>Checklist EPP</b>.</li></ol>';
+ else if(IOS){const ua=navigator.userAgent,chrome=/CriOS/.test(ua),inapp=/FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\/|MicroMessenger/.test(ua)||!/Safari/.test(ua)&&!chrome,ok=!inapp;
+  if(inapp)h+=`<div class="banner err" style="text-align:left">Estás viendo esto dentro de otra app (WhatsApp, correo u otra). Para instalar, ábrelo en <b>Safari</b>: copia el enlace y pégalo en Safari.</div><button class="btn pri" data-act="copylink">Copiar enlace</button>`;
+  h+=`<h3 style="margin-top:22px">Instalar en iPhone</h3><p class="hint" style="margin:0">En iPhone no hay botón de instalación: se agrega desde el menú Compartir.</p>
+  <ol class="steps ios">
+   <li><span class="ico">${SV.share}</span><span>Toca <b>Compartir</b> ${chrome?'(arriba a la derecha, junto a la barra de dirección)':'en la barra de abajo de Safari'}.</span></li>
+   <li><span class="ico">${SV.add}</span><span>Desliza hacia abajo y toca <b>Agregar a inicio</b>.</span></li>
+   <li><span class="ico ico-t">Agregar</span><span>Toca <b>Agregar</b> arriba a la derecha.</span></li>
+   <li><span class="ico"><img src="icon-192.png" alt=""></span><span>Abre la app desde el ícono <b>Checklist EPP</b> en tu pantalla de inicio.</span></li>
+  </ol>`;
+  if(ok&&!chrome)h+='<div class="arrow" aria-hidden="true">Compartir está aquí abajo ↓</div>'}
  else h+='<button class="btn pri" data-act="install" disabled>Preparando instalación…</button><ol class="steps"><li>Si el botón no se activa, abre el menú <b>⋮</b> del navegador.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Abre la app desde el ícono <b>Checklist EPP</b>.</li></ol>';
  return h+'</div>'}
 document.addEventListener('bip',()=>{if(!IS_APP)render()});
@@ -291,6 +304,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)
  else if(a==='save')save();
  else if(a==='mail')sendMail(b.dataset.id);
  else if(a==='retry'){if(!navigator.onLine){toast('Sin señal: se enviará al volver la conexión');return}toast('Enviando…');flush()}
+ else if(a==='copylink'){const u=location.href.split('#')[0];try{navigator.clipboard.writeText(u).then(()=>toast('Enlace copiado: pégalo en Safari'),()=>toast(u))}catch(e){toast(u)}}
  else if(a==='install'){const e=window.__bip;if(!e)return;e.prompt();e.userChoice.then(c=>{window.__bip=null;if(c&&c.outcome==='accepted')window.__installed=true;render()}).catch(()=>{})}
  else if(a==='copy'){const ta=document.getElementById('code');const done=()=>toast('Código copiado');
   try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();document.execCommand('copy');done()})}catch(e){ta.select();try{document.execCommand('copy');done()}catch(x){}}}
