@@ -7,6 +7,7 @@
 window.EPP_CONFIG = {
   para: [
     "christhopher.uv@gmail.com",
+    "mauro.toro@operadoratacamacsp.cl",
   ],
   cc: [],
 
