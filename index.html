@@ -96,13 +96,15 @@ details.ep{border-top:1px solid var(--line);padding:10px 0}details.ep summary{cu
 .ico{flex:none;width:48px;height:48px;border-radius:12px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center}.ico img{width:40px;height:40px;border-radius:9px}.ico-t{font-size:12px;font-weight:800;color:#0a84ff}
 .arrow{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0a84ff;color:#fff;font-weight:800;padding:8px 14px;border-radius:99px;animation:bob 1.4s ease-in-out infinite;white-space:nowrap}@keyframes bob{50%{transform:translate(-50%,-6px)}}
 .steps{text-align:left;max-width:380px;margin:16px auto 0;padding-left:22px}.steps li{margin:8px 0}
+.foto{display:block;width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:var(--soft);margin:6px 0 10px;border:1px solid var(--line)}
+label.btn{display:inline-flex;align-items:center;justify-content:center}.camb{width:100%}
 .tools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:-6px}
 textarea.code{min-height:90px;font:13px/1.4 ui-monospace,monospace;word-break:break-all}
 .ok{background:light-dark(#e3f4ea,#12301f);color:var(--si)}
 </style></head><body>
 <header class="top"><img class="logo" src="logo.png" alt="Acciona y COX · Operador Atacama"><h1>Checklist EPP · salas eléctricas</h1><p>Funciona sin señal · envía por correo a supervisión</p><span class="wk" id="wk"></span></header>
 <main class="wrap" id="app"><p class="hint">Cargando…</p></main>
-<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 15</p>
+<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 16</p>
 <div id="toast"></div>
 <script src="config.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -165,6 +167,7 @@ function run(){
  let h=`<div class="runhd"><div class="rh"><b>${esc(salaN(D.sala))}</b><button class="lnk" data-act="home">Guardar borrador y salir</button></div><div class="meta">${st===0?'Paso 1 · Inventario de la sala':st<=n?`EPP ${st} de ${n}`:'Cierre y observaciones'}</div><div class="bar"><span style="width:${Math.round(st/(n+1)*100)}%"></span></div></div>`;
  if(st===0){
   h+=`<div class="card"><label class="f" for="por">Realizado por</label><input class="t" id="por" value="${esc(D.por)}" placeholder="Nombre del mantenedor" autocomplete="name"><p class="hint">Fecha ${fmt(D.fecha)} · semana ${esc(D.semana.split('-S')[1])}</p></div>
+  ${fotoCard()}
   <div class="card"><h3>¿Están todos los EPP en la sala?</h3><p class="hint" style="margin:0 0 6px">Confirma la presencia de cada equipo antes de revisarlos uno a uno.</p>${E.map(e=>q('__inv',e.id,e.equipo,`${e.marca} ${e.modelo} · S/N ${e.serie}`,D.inv[e.id],false)).join('')}</div>`;
  }else if(st<=n){
   const e=E[st-1],it=D.items[e.id]||{},dd=dias(e.prox),cc=dd<0?'bad':dd<=30?'warn':'ok';
@@ -173,7 +176,7 @@ function run(){
   <dl class="dat">${data.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b||'—')}</dd></div>`).join('')}</dl>${e.obs?`<p class="hint">Obs. del informe: ${esc(e.obs)}</p>`:''}</div>
   <div class="card">${checks(e).map(([g,qs])=>`<div class="grp">${esc(g)}</div>`+qs.map(([k,l,s])=>q(e.id,k,l,s,it[k])).join('')).join('')}</div>`;
  }else{
-  const r=tally(D),f=fails({...D,epp:E});
+  const r=tally(D),f=fails({...D,epp:E});h+=D.foto?'':'<div class="banner">Este checklist va sin foto del kit. Puedes volver al paso 1 para tomarla.</div>';
   h+=`<div class="card"><h3>Resumen</h3><div class="sum"><div><b style="color:var(--si)">${r.si}</b>Sí</div><div><b style="color:var(--no)">${r.no}</b>No</div><div><b>${r.na}</b>N/A</div></div>${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos: todos los EPP conformes y en su sala.</p>'}</div>
   <div class="card"><label class="f" for="obs">Observaciones</label><textarea id="obs" placeholder="Comentarios, acciones tomadas, EPP faltante o a reponer…">${esc(D.obs)}</textarea></div>`;
   if(errMsg)h+=`<div class="banner err">${esc(errMsg)}</div>`;
@@ -214,6 +217,11 @@ document.getElementById('wk').textContent='Semana '+isoWeek(new Date()).split('-
 
 function summaryText(r){const f=fails(r);return `Checklist semanal EPP – ${salaN(r.sala)}\nFecha: ${fmt(r.fecha)} (semana ${String(r.semana).split('-S')[1]||''}) · Realizado por: ${r.por}\nResultado: ${r.res.si} Sí, ${r.res.no} No, ${r.res.na} N/A\n`+(f.length?'Hallazgos:\n'+f.map(x=>'- '+x).join('\n'):'Sin hallazgos: todos los EPP conformes y en su sala.')+`\nObservaciones: ${r.obs||'—'}`}
 const subject=r=>`Checklist EPP – ${salaN(r.sala)} – ${fmt(r.fecha)}`+(fails(r).length?` – ${fails(r).length} hallazgo(s)`:'');
+function fotoCard(){return `<div class="card"><label class="f">Foto del kit EPP en la sala</label>
+ ${D.foto?`<img class="foto" src="${D.foto}" alt="Foto del kit EPP"><div class="row"><label class="btn" for="foto">Tomar otra</label><button class="lnk" data-act="nofoto">Quitar foto</button></div>`:`<p class="hint" style="margin:0 0 10px">Toma una foto donde se vean los EPP en su lugar.</p><label class="btn pri camb" for="foto">Tomar foto</label>`}
+ <input type="file" id="foto" accept="image/*" capture="environment" hidden></div>`}
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const mx=1280,k=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))}catch(e){ko(e)}};im.onerror=ko;im.src=u})}
+const imgDims=src=>new Promise(ok=>{const im=new Image();im.onload=()=>ok([im.naturalWidth,im.naturalHeight]);im.onerror=()=>ok([4,3]);im.src=src});
 const pt=v=>String(v??'').replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[^\x00-\xFF]/g,'?');
 let LOGO=null;
 function toJpeg(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);ok(c.toDataURL('image/jpeg',.88))}catch(e){ok('')}};im.onerror=()=>ok('');im.src=src})}
@@ -236,6 +244,7 @@ async function buildPdf(r){
  else f.forEach(x=>{const L=doc.splitTextToSize(pt('- '+x),CW);need(L.length*4.4);doc.setTextColor(...RED);doc.text(L,M,y);doc.setTextColor(...INK);y+=L.length*4.4+.6});
  y+=2;need(14);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...NAV);doc.text('Observaciones',M,y);doc.setTextColor(...INK);y+=5.5;doc.setFont('helvetica','normal');doc.setFontSize(9.5);
  doc.splitTextToSize(pt(r.obs||'-'),CW).forEach(l=>{need(4.6);doc.text(l,M,y);y+=4.6});y+=4;
+ if(r.foto){const [iw,ih]=await imgDims(r.foto);let w=110,h=w*ih/iw;if(h>95){h=95;w=h*iw/ih}need(h+12);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...NAV);doc.text('Foto del kit en sala',M,y);doc.setTextColor(...INK);y+=3;try{doc.addImage(r.foto,'JPEG',M,y,w,h)}catch(e){}y+=h+6}
  need(12);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...NAV);doc.text('Detalle por EPP',M,y);doc.setTextColor(...INK);y+=3;
  (r.epp||[]).forEach(snap=>{const e=byId(snap.id),it=(r.items||{})[snap.id]||{},ks=e?keys(e):Object.keys(it);
   need(14+ks.length*4.8);y+=3;doc.setFillColor(239,241,250);doc.rect(M,y,CW,8.5,'F');doc.setFillColor(...NAV);doc.rect(M,y,1.2,8.5,'F');
@@ -295,6 +304,7 @@ function detail(){const r=recs().find(x=>x.id===S.id);if(!r)return '<p class="hi
  <div class="sum" style="margin-top:14px"><div><b style="color:var(--si)">${r.res.si}</b>Sí</div><div><b style="color:var(--no)">${r.res.no}</b>No</div><div><b>${r.res.na}</b>N/A</div></div>
  ${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos.</p>'}
  <div class="grp" style="margin-top:16px">Observaciones</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(r.obs||'—')}</p>
+ ${r.foto?`<div class="grp" style="margin-top:16px">Foto del kit</div><img class="foto" src="${r.foto}" alt="Foto del kit EPP">`:''}
  ${HAS_SCRIPT&&r.q?`<div class="banner ${r.sentAt?'ok':''}">${r.sentAt?'Enviado a supervisión el '+when(r.sentAt)+'.':'En cola: se enviará automáticamente cuando haya señal.'+(r.err?' '+esc(r.err):'')}</div>`:`<div class="banner ${r.mailedAt?'ok':''}">${r.mailedAt?'Correo generado el '+when(r.mailedAt)+'. Si no alcanzaste a enviarlo, vuelve a hacerlo.':'Aún no se ha enviado.'}</div>`}
  <div class="row"><button class="btn" data-act="pdf" data-id="${esc(r.id)}">Descargar PDF</button></div>
  <div class="row">${HAS_SCRIPT&&r.q?(r.sentAt?'':'<button class="btn pri" data-act="retry">Enviar ahora</button>')+`<button class="lnk" data-act="mail" data-id="${esc(r.id)}">Enviar con app de correo (respaldo)</button>`:`<button class="btn pri" data-act="mail" data-id="${esc(r.id)}">${r.mailedAt?'Enviar de nuevo por correo':'Enviar por correo'}</button>`}</div>
@@ -341,8 +351,8 @@ const persist=()=>{if(D)lsSet(LK+D.sala,D)};
 function start(k){let d=lsGet(LK+k);if(!d||typeof d!=='object'||!d.inv)d={sala:k,por:lsGet('eppm:por')||'',inv:{},items:{},pre:{},obs:'',step:0};
  d.fecha=today();d.semana=isoWeek(new Date());d.pre=d.pre||{};D=d;errMsg='';persist();S.view='run';render();window.scrollTo(0,0)}
 function save(){if(saving||!D)return;const E=eppOf(D.sala),ts=Date.now(),id=D.sala+'-'+ts;
- const r={id,sala:D.sala,fecha:D.fecha,semana:D.semana,ts,por:D.por.trim(),inv:D.inv,items:D.items,obs:D.obs.trim(),res:tally(D),epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox})),mailedAt:null,q:HAS_SCRIPT?1:0};
- const all=recs();all.push(r);if(!lsSet(RK,all)){errMsg='No se pudo guardar en el teléfono (almacenamiento no disponible).';render(true);return}
+ const r={id,sala:D.sala,fecha:D.fecha,semana:D.semana,ts,por:D.por.trim(),inv:D.inv,items:D.items,obs:D.obs.trim(),res:tally(D),epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox})),mailedAt:null,q:HAS_SCRIPT?1:0,foto:D.foto||''};
+ const all=recs();all.push(r);all.sort((a,b)=>b.ts-a.ts).forEach((x,i)=>{if(i>=8&&x.foto)delete x.foto});if(!lsSet(RK,all)){errMsg='No se pudo guardar en el teléfono (almacenamiento no disponible).';render(true);return}
  lsSet(LK+D.sala,null);D=null;S={view:'detail',id,del:false};render();window.scrollTo(0,0);
  if(HAS_SCRIPT){toast(navigator.onLine?'Enviando…':'Guardado: se enviará al volver la señal');flush()}else if(cfg.to.length)sendMail(id);else toast('Guardado. Falta configurar los correos de supervisión.')}
 
@@ -361,6 +371,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)
  else if(a==='prev'){D.step=Math.max(0,D.step-1);persist();render();window.scrollTo(0,0)}
  else if(a==='save')save();
  else if(a==='mail')sendMail(b.dataset.id);
+ else if(a==='nofoto'){delete D.foto;persist();render(true)}
  else if(a==='sendtest')sendTest();
  else if(a==='pdf'){toast('Generando PDF…');downloadPdf(b.dataset.id)}
  else if(a==='retry'){if(!navigator.onLine){toast('Sin señal: se enviará al volver la conexión');return}toast('Enviando…');flush()}
@@ -370,6 +381,8 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)
   try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();document.execCommand('copy');done()})}catch(e){ta.select();try{document.execCommand('copy');done()}catch(x){}}}
  else if(a==='del'){if(!S.del){S.del=true;render(true);return}lsSet(RK,recs().filter(r=>r.id!==S.id));S={view:'home'};render();toast('Eliminado del teléfono')}
 });
+app.addEventListener('change',async ev=>{const t=ev.target;if(t.id!=='foto'||!D||!t.files||!t.files[0])return;toast('Procesando foto…');
+ try{D.foto=await shrink(t.files[0]);if(!lsSet(LK+D.sala,D)){toast('Memoria del teléfono llena: no se pudo guardar la foto');delete D.foto}render(true)}catch(e){toast('No se pudo leer la foto')}});
 app.addEventListener('input',ev=>{const t=ev.target;if(!D)return;
  if(t.id==='por'){D.por=t.value;lsSet('eppm:por',t.value);persist();const m=missing(),nb=document.getElementById('next'),mi=document.getElementById('miss');if(nb)nb.disabled=!!m;if(mi)mi.textContent=m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}
  if(t.id==='obs'){D.obs=t.value;persist()}});
