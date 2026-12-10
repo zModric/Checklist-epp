@@ -171,11 +171,11 @@ function run(){
   h+=`<div class="card"><h3>Resumen</h3><div class="sum"><div><b style="color:var(--si)">${r.si}</b>Sí</div><div><b style="color:var(--no)">${r.no}</b>No</div><div><b>${r.na}</b>N/A</div></div>${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos: todos los EPP conformes y en su sala.</p>'}</div>
   <div class="card"><label class="f" for="obs">Observaciones</label><textarea id="obs" placeholder="Comentarios, acciones tomadas, EPP faltante o a reponer…">${esc(D.obs)}</textarea></div>`;
   if(errMsg)h+=`<div class="banner err">${esc(errMsg)}</div>`;
-  h+=cfg.to.length?`<div class="banner">Al guardar se abrirá tu app de correo dirigida a: ${esc(cfg.to.join(', '))}.${navigator.onLine?'':' Sin señal: el correo saldrá cuando recuperes conexión.'}</div>`:'<div class="banner err">No hay correos de supervisión configurados: el checklist se guardará en el teléfono y podrás enviarlo cuando se configuren los correos.</div>';
+  h+=HAS_SCRIPT?`<div class="banner">Al guardar, el checklist se envía directo a supervisión${cfg.to.length?' ('+esc(cfg.to.join(', '))+')':''}.${navigator.onLine?'':' Sin señal: queda en cola y sale solo al volver la conexión.'}</div>`:cfg.to.length?`<div class="banner">Al guardar se abrirá tu app de correo dirigida a: ${esc(cfg.to.join(', '))}.${navigator.onLine?'':' Sin señal: el correo saldrá cuando recuperes conexión.'}</div>`:'<div class="banner err">No hay correos de supervisión configurados: el checklist se guardará en el teléfono y podrás enviarlo cuando se configuren los correos.</div>';
  }
  const m=missing();
  if(st<=n)h+=`<p class="hint" id="miss">${m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}</p>`;
- h+=`<div class="nav">${st>0?'<button class="btn" data-act="prev">Anterior</button>':''}${st<=n?`<button class="btn pri" id="next" data-act="next" ${m?'disabled':''}>Siguiente</button>`:`<button class="btn pri" data-act="save" ${saving?'disabled':''}>${saving?'Guardando…':'Guardar y enviar por correo'}</button>`}</div>`;
+ h+=`<div class="nav">${st>0?'<button class="btn" data-act="prev">Anterior</button>':''}${st<=n?`<button class="btn pri" id="next" data-act="next" ${m?'disabled':''}>Siguiente</button>`:`<button class="btn pri" data-act="save" ${saving?'disabled':''}>${saving?'Guardando…':(HAS_SCRIPT?'Guardar y enviar':'Guardar y enviar por correo')}</button>`}</div>`;
  return h}
 
 
@@ -200,6 +200,7 @@ const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 const C0=(typeof window.EPP_CONFIG==='object'&&window.EPP_CONFIG)||{};
 const lst=v=>(Array.isArray(v)?v:[]).map(x=>String(x).trim()).filter(x=>EMAIL.test(x));
 const cfg={to:lst(C0.para),cc:lst(C0.cc)};
+const SCRIPT=String(C0.script||'').trim(),HAS_SCRIPT=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(SCRIPT);
 let S={view:'home',id:null,del:false},D=null,saving=false,errMsg='';
 const db=null;
 const recs=()=>{const r=lsGet(RK);return Array.isArray(r)?r.filter(x=>x&&x.id):[]};
@@ -214,6 +215,18 @@ function mailUrl(r){const q=[];if(cfg.cc.length)q.push('cc='+encodeURIComponent(
  q.push('body='+encodeURIComponent(mailText(r)));
  return 'mailto:'+cfg.to.map(encodeURIComponent).join(',')+'?'+q.join('&')}
 function sendMail(id){const r=recs().find(x=>x.id===id);if(!r)return;markSent(id);render(true);window.location.href=mailUrl(r)}
+let sending=false;
+const payload=r=>({id:r.id,sala:r.sala,salaN:salaN(r.sala),fecha:r.fecha,semana:r.semana,por:r.por,res:r.res,hallazgos:fails(r),obs:r.obs,asunto:subject(r),cuerpo:mailText(r),codigo:encodeRec(r)});
+const queued=()=>recs().filter(r=>r.q&&!r.sentAt);
+function setRec(id,f){const all=recs(),x=all.find(z=>z.id===id);if(x){f(x);lsSet(RK,all)}}
+async function flush(){if(!HAS_SCRIPT||sending||!navigator.onLine)return;const pend=queued();if(!pend.length)return;sending=true;let ok=0;
+ for(const r of pend){try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
+   const res=await fetch(SCRIPT,{method:'POST',body:JSON.stringify(payload(r)),signal:ctl.signal});clearTimeout(t);const j=await res.json();
+   if(j&&j.ok){setRec(r.id,x=>{x.sentAt=Date.now();x.err=''});ok++}
+   else{const er=String((j&&j.error)||'respuesta inesperada');setRec(r.id,x=>{x.err='El servidor rechazó el envío: '+er});if(/inválido|largo/.test(er))continue;break}}
+  catch(e){setRec(r.id,x=>{x.err='No se pudo conectar con el servidor; se reintentará.'});break}}
+ sending=false;if(ok)toast(ok===1?'Checklist enviado a supervisión':ok+' checklists enviados a supervisión');refresh()}
+const sentOf=r=>HAS_SCRIPT&&r.q?!!r.sentAt:!!r.mailedAt;
 function toast(t){const el=document.getElementById('toast');el.innerHTML=`<div class="toast">${esc(t)}</div>`;setTimeout(()=>{el.innerHTML=''},2400)}
 const when=ts=>{const d=new Date(ts);return fmt(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 
@@ -221,12 +234,12 @@ function home(){
  const wk=isoWeek(new Date()),R=recs().sort((a,b)=>b.ts-a.ts);let h='';
  if(!navigator.onLine)h+='<div class="banner">Sin señal: puedes completar checklists igual; el correo sale al recuperar señal.</div>';
  if(!cfg.to.length)h+='<div class="banner err">La app no tiene correos de supervisión configurados. Avisa al coordinador.</div>';
- const pend=R.filter(r=>!r.mailedAt).length;if(pend)h+=`<div class="banner">${pend} checklist(s) guardado(s) sin enviar por correo.</div>`;
+ const pend=R.filter(r=>!sentOf(r)).length;if(pend)h+=`<div class="banner">${pend} checklist(s) ${HAS_SCRIPT?'en cola: se envían solos al haber señal.':'guardado(s) sin enviar por correo.'}${HAS_SCRIPT&&navigator.onLine?' <button class="lnk" data-act="retry">Enviar ahora</button>':''}</div>`;
  h+='<h2>Elige la sala a revisar</h2><div class="rooms">'+SALAS.map(s=>{
   const rr=R.filter(r=>r.sala===s.k),w=rr.find(r=>r.semana===wk),dr=lsGet(LK+s.k),nf=w?fails(w).length:0;
   const st=w?(nf?['bad',`Revisada esta semana · ${nf} hallazgo(s)`]:['ok','Revisada esta semana · conforme']):['pend','Pendiente esta semana (en este teléfono)'];
   return `<div class="room"><h3>${esc(s.n)}</h3><span class="st ${st[0]}"><i></i>${esc(st[1])}</span><span class="meta">${eppOf(s.k).length} EPP · ${rr[0]?'Última en este teléfono '+fmt(rr[0].fecha):'Sin revisiones en este teléfono'}</span><button class="btn pri" data-act="start" data-s="${s.k}">${dr?'Continuar borrador':'Iniciar checklist'}</button>${dr?`<button class="lnk" data-act="discard" data-s="${s.k}">Descartar borrador</button>`:''}</div>`}).join('')+'</div>';
- h+='<h2>Enviados desde este teléfono</h2>'+(R.length?'<div class="hist">'+R.slice(0,60).map(r=>`<button class="hrow" data-act="open" data-id="${esc(r.id)}"><span><b>${esc(salaN(r.sala))}</b><br><span class="meta">${fmt(r.fecha)} · ${esc(r.por)}</span></span><span class="chips"><span class="chip ${r.res.no?'no':''}">${r.res.no} No</span><span class="chip ${r.mailedAt?'':'no'}">${r.mailedAt?'Enviado':'Sin enviar'}</span></span></button>`).join('')+'</div>':'<p class="hint">Aún no hay checklists guardados en este teléfono.</p>');
+ h+='<h2>Enviados desde este teléfono</h2>'+(R.length?'<div class="hist">'+R.slice(0,60).map(r=>`<button class="hrow" data-act="open" data-id="${esc(r.id)}"><span><b>${esc(salaN(r.sala))}</b><br><span class="meta">${fmt(r.fecha)} · ${esc(r.por)}</span></span><span class="chips"><span class="chip ${r.res.no?'no':''}">${r.res.no} No</span><span class="chip ${sentOf(r)?'':'no'}">${sentOf(r)?'Enviado':(HAS_SCRIPT&&r.q?'En cola':'Sin enviar')}</span></span></button>`).join('')+'</div>':'<p class="hint">Aún no hay checklists guardados en este teléfono.</p>');
  return h}
 
 function detail(){const r=recs().find(x=>x.id===S.id);if(!r)return '<p class="hint">No se encontró el checklist.</p><button class="btn" data-act="home">Volver</button>';
@@ -236,8 +249,8 @@ function detail(){const r=recs().find(x=>x.id===S.id);if(!r)return '<p class="hi
  <div class="sum" style="margin-top:14px"><div><b style="color:var(--si)">${r.res.si}</b>Sí</div><div><b style="color:var(--no)">${r.res.no}</b>No</div><div><b>${r.res.na}</b>N/A</div></div>
  ${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos.</p>'}
  <div class="grp" style="margin-top:16px">Observaciones</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(r.obs||'—')}</p>
- <div class="banner ${r.mailedAt?'ok':''}">${r.mailedAt?'Correo generado el '+when(r.mailedAt)+'. Si no alcanzaste a enviarlo, vuelve a hacerlo.':'Aún no se ha enviado.'}</div>
- <div class="row"><button class="btn pri" data-act="mail" data-id="${esc(r.id)}">${r.mailedAt?'Enviar de nuevo por correo':'Enviar por correo'}</button></div>
+ ${HAS_SCRIPT&&r.q?`<div class="banner ${r.sentAt?'ok':''}">${r.sentAt?'Enviado a supervisión el '+when(r.sentAt)+'.':'En cola: se enviará automáticamente cuando haya señal.'+(r.err?' '+esc(r.err):'')}</div>`:`<div class="banner ${r.mailedAt?'ok':''}">${r.mailedAt?'Correo generado el '+when(r.mailedAt)+'. Si no alcanzaste a enviarlo, vuelve a hacerlo.':'Aún no se ha enviado.'}</div>`}
+ <div class="row">${HAS_SCRIPT&&r.q?(r.sentAt?'':'<button class="btn pri" data-act="retry">Enviar ahora</button>')+`<button class="lnk" data-act="mail" data-id="${esc(r.id)}">Enviar con app de correo (respaldo)</button>`:`<button class="btn pri" data-act="mail" data-id="${esc(r.id)}">${r.mailedAt?'Enviar de nuevo por correo':'Enviar por correo'}</button>`}</div>
  <p class="hint">Para: ${esc(cfg.to.join(', ')||'— sin configurar —')}${cfg.cc.length?' · CC: '+esc(cfg.cc.join(', ')):''}</p></div>
  <div class="card"><label class="f" for="code">Código para importar al historial</label><textarea class="code t" id="code" readonly>${esc(encodeRec(r))}</textarea>
  <div class="row"><button class="btn" data-act="copy">Copiar código</button><button class="lnk" data-act="del">${S.del?'Confirmar: eliminar de este teléfono':'Eliminar de este teléfono'}</button></div></div>`}
@@ -257,10 +270,10 @@ const persist=()=>{if(D)lsSet(LK+D.sala,D)};
 function start(k){let d=lsGet(LK+k);if(!d||typeof d!=='object'||!d.inv)d={sala:k,por:lsGet('eppm:por')||'',inv:{},items:{},pre:{},obs:'',step:0};
  d.fecha=today();d.semana=isoWeek(new Date());d.pre=d.pre||{};D=d;errMsg='';persist();S.view='run';render();window.scrollTo(0,0)}
 function save(){if(saving||!D)return;const E=eppOf(D.sala),ts=Date.now(),id=D.sala+'-'+ts;
- const r={id,sala:D.sala,fecha:D.fecha,semana:D.semana,ts,por:D.por.trim(),inv:D.inv,items:D.items,obs:D.obs.trim(),res:tally(D),epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox})),mailedAt:null};
+ const r={id,sala:D.sala,fecha:D.fecha,semana:D.semana,ts,por:D.por.trim(),inv:D.inv,items:D.items,obs:D.obs.trim(),res:tally(D),epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox})),mailedAt:null,q:HAS_SCRIPT?1:0};
  const all=recs();all.push(r);if(!lsSet(RK,all)){errMsg='No se pudo guardar en el teléfono (almacenamiento no disponible).';render(true);return}
  lsSet(LK+D.sala,null);D=null;S={view:'detail',id,del:false};render();window.scrollTo(0,0);
- if(cfg.to.length)sendMail(id);else toast('Guardado. Falta configurar los correos de supervisión.')}
+ if(HAS_SCRIPT){toast(navigator.onLine?'Enviando…':'Guardado: se enviará al volver la señal');flush()}else if(cfg.to.length)sendMail(id);else toast('Guardado. Falta configurar los correos de supervisión.')}
 
 app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='start')start(b.dataset.s);
@@ -277,6 +290,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)
  else if(a==='prev'){D.step=Math.max(0,D.step-1);persist();render();window.scrollTo(0,0)}
  else if(a==='save')save();
  else if(a==='mail')sendMail(b.dataset.id);
+ else if(a==='retry'){if(!navigator.onLine){toast('Sin señal: se enviará al volver la conexión');return}toast('Enviando…');flush()}
  else if(a==='install'){const e=window.__bip;if(!e)return;e.prompt();e.userChoice.then(c=>{window.__bip=null;if(c&&c.outcome==='accepted')window.__installed=true;render()}).catch(()=>{})}
  else if(a==='copy'){const ta=document.getElementById('code');const done=()=>toast('Código copiado');
   try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();document.execCommand('copy');done()})}catch(e){ta.select();try{document.execCommand('copy');done()}catch(x){}}}
@@ -286,8 +300,9 @@ app.addEventListener('input',ev=>{const t=ev.target;if(!D)return;
  if(t.id==='por'){D.por=t.value;lsSet('eppm:por',t.value);persist();const m=missing(),nb=document.getElementById('next'),mi=document.getElementById('miss');if(nb)nb.disabled=!!m;if(mi)mi.textContent=m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}
  if(t.id==='obs'){D.obs=t.value;persist()}});
 const refresh=()=>{const a=document.activeElement;if(S.view!=='run'&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))render(true)};
-window.addEventListener('online',refresh);window.addEventListener('offline',refresh);
+window.addEventListener('online',()=>{flush();refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});setInterval(flush,30000);window.addEventListener('offline',refresh);
 render();
+flush();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
