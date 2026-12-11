@@ -104,7 +104,7 @@ textarea.code{min-height:90px;font:13px/1.4 ui-monospace,monospace;word-break:br
 </style></head><body>
 <header class="top"><img class="logo" src="logo.png" alt="Acciona y COX · Operador Atacama"><h1>Checklist EPP · salas eléctricas</h1><p>Funciona sin señal · envía por correo a supervisión</p><span class="wk" id="wk"></span></header>
 <main class="wrap" id="app"><p class="hint">Cargando…</p></main>
-<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 16</p>
+<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 17</p>
 <div id="toast"></div>
 <script src="config.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -159,7 +159,7 @@ function q(e,c,label,sub,val,na=true){
  return `<div class="q"><p>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</p><div class="seg" role="group" aria-label="${esc(label)}">${b('s','Sí')}${b('n','No')}${na?b('a','N/A'):''}</div></div>`}
 
 function missing(){const E=eppOf(D.sala),n=E.length,st=D.step;
- if(st===0)return E.filter(e=>!D.inv[e.id]).length+(D.por.trim()?0:1);
+ if(st===0)return E.filter(e=>!D.inv[e.id]).length+(D.por.trim()?0:1)+(D.foto?0:1);
  if(st<=n){const e=E[st-1],it=D.items[e.id]||{};return keys(e).filter(k=>!it[k]).length}return 0}
 
 function run(){
@@ -176,14 +176,14 @@ function run(){
   <dl class="dat">${data.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b||'—')}</dd></div>`).join('')}</dl>${e.obs?`<p class="hint">Obs. del informe: ${esc(e.obs)}</p>`:''}</div>
   <div class="card">${checks(e).map(([g,qs])=>`<div class="grp">${esc(g)}</div>`+qs.map(([k,l,s])=>q(e.id,k,l,s,it[k])).join('')).join('')}</div>`;
  }else{
-  const r=tally(D),f=fails({...D,epp:E});h+=D.foto?'':'<div class="banner">Este checklist va sin foto del kit. Puedes volver al paso 1 para tomarla.</div>';
+  const r=tally(D),f=fails({...D,epp:E});
   h+=`<div class="card"><h3>Resumen</h3><div class="sum"><div><b style="color:var(--si)">${r.si}</b>Sí</div><div><b style="color:var(--no)">${r.no}</b>No</div><div><b>${r.na}</b>N/A</div></div>${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos: todos los EPP conformes y en su sala.</p>'}</div>
   <div class="card"><label class="f" for="obs">Observaciones</label><textarea id="obs" placeholder="Comentarios, acciones tomadas, EPP faltante o a reponer…">${esc(D.obs)}</textarea></div>`;
   if(errMsg)h+=`<div class="banner err">${esc(errMsg)}</div>`;
   h+=HAS_SCRIPT?`<div class="banner">Al guardar, el checklist se envía directo a supervisión.${navigator.onLine?'':' Sin señal: queda en cola y sale solo al volver la conexión.'}</div>`:cfg.to.length?`<div class="banner">Al guardar se abrirá tu app de correo con el checklist listo para enviar a supervisión.${navigator.onLine?'':' Sin señal: el correo saldrá cuando recuperes conexión.'}</div>`:'<div class="banner err">No hay correos de supervisión configurados: el checklist se guardará en el teléfono y podrás enviarlo cuando se configuren los correos.</div>';
  }
  const m=missing();
- if(st<=n)h+=`<p class="hint" id="miss">${m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}</p>`;
+ if(st<=n)h+=`<p class="hint" id="miss">${missMsg(m)}</p>`;
  h+=`<div class="nav">${st>0?'<button class="btn" data-act="prev">Anterior</button>':''}${st<=n?`<button class="btn pri" id="next" data-act="next" ${m?'disabled':''}>Siguiente</button>`:`<button class="btn pri" data-act="save" ${saving?'disabled':''}>${saving?'Guardando…':(HAS_SCRIPT?'Guardar y enviar':'Guardar y enviar por correo')}</button>`}</div>`;
  return h}
 
@@ -217,8 +217,9 @@ document.getElementById('wk').textContent='Semana '+isoWeek(new Date()).split('-
 
 function summaryText(r){const f=fails(r);return `Checklist semanal EPP – ${salaN(r.sala)}\nFecha: ${fmt(r.fecha)} (semana ${String(r.semana).split('-S')[1]||''}) · Realizado por: ${r.por}\nResultado: ${r.res.si} Sí, ${r.res.no} No, ${r.res.na} N/A\n`+(f.length?'Hallazgos:\n'+f.map(x=>'- '+x).join('\n'):'Sin hallazgos: todos los EPP conformes y en su sala.')+`\nObservaciones: ${r.obs||'—'}`}
 const subject=r=>`Checklist EPP – ${salaN(r.sala)} – ${fmt(r.fecha)}`+(fails(r).length?` – ${fails(r).length} hallazgo(s)`:'');
+const missMsg=m=>!m?'Todo respondido.':(D&&D.step===0&&!D.foto?(m>1?`Falta la foto del kit y ${m-1} dato(s) más para continuar.`:'Falta la foto del kit para continuar.'):`Faltan ${m} respuesta(s) para continuar.`);
 function fotoCard(){return `<div class="card"><label class="f">Foto del kit EPP en la sala</label>
- ${D.foto?`<img class="foto" src="${D.foto}" alt="Foto del kit EPP"><div class="row"><label class="btn" for="foto">Tomar otra</label><button class="lnk" data-act="nofoto">Quitar foto</button></div>`:`<p class="hint" style="margin:0 0 10px">Toma una foto donde se vean los EPP en su lugar.</p><label class="btn pri camb" for="foto">Tomar foto</label>`}
+ ${D.foto?`<img class="foto" src="${D.foto}" alt="Foto del kit EPP"><div class="row"><label class="btn" for="foto">Tomar otra</label><button class="lnk" data-act="nofoto">Quitar foto</button></div>`:`<p class="hint" style="margin:0 0 10px">Obligatoria: toma una foto donde se vean los EPP en su lugar.</p><label class="btn pri camb" for="foto">Tomar foto</label>`}
  <input type="file" id="foto" accept="image/*" capture="environment" hidden></div>`}
 function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const mx=1280,k=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))}catch(e){ko(e)}};im.onerror=ko;im.src=u})}
 const imgDims=src=>new Promise(ok=>{const im=new Image();im.onload=()=>ok([im.naturalWidth,im.naturalHeight]);im.onerror=()=>ok([4,3]);im.src=src});
@@ -384,7 +385,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)
 app.addEventListener('change',async ev=>{const t=ev.target;if(t.id!=='foto'||!D||!t.files||!t.files[0])return;toast('Procesando foto…');
  try{D.foto=await shrink(t.files[0]);if(!lsSet(LK+D.sala,D)){toast('Memoria del teléfono llena: no se pudo guardar la foto');delete D.foto}render(true)}catch(e){toast('No se pudo leer la foto')}});
 app.addEventListener('input',ev=>{const t=ev.target;if(!D)return;
- if(t.id==='por'){D.por=t.value;lsSet('eppm:por',t.value);persist();const m=missing(),nb=document.getElementById('next'),mi=document.getElementById('miss');if(nb)nb.disabled=!!m;if(mi)mi.textContent=m?`Faltan ${m} respuesta(s) para continuar.`:'Todo respondido.'}
+ if(t.id==='por'){D.por=t.value;lsSet('eppm:por',t.value);persist();const m=missing(),nb=document.getElementById('next'),mi=document.getElementById('miss');if(nb)nb.disabled=!!m;if(mi)mi.textContent=missMsg(m)}
  if(t.id==='obs'){D.obs=t.value;persist()}});
 const refresh=()=>{const a=document.activeElement;if(S.view!=='run'&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))render(true)};
 window.addEventListener('online',()=>{flush();refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});setInterval(flush,30000);window.addEventListener('offline',refresh);
