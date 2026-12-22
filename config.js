@@ -8,6 +8,8 @@ window.EPP_CONFIG = {
   para: [
     "mauro.toro@operadoratacamacsp.cl",
     "christhopher.urquieta@operadoratacamacsp.cl",
+    "patricio.ortiz@operadoratacamacsp.cl",
+    "electrico@operadoratacamacsp.cl",
   ],
   cc: [],
 
