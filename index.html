@@ -106,7 +106,7 @@ textarea.code{min-height:90px;font:13px/1.4 ui-monospace,monospace;word-break:br
 </style></head><body>
 <header class="top"><img class="logo" src="logo.png" alt="Acciona y COX · Operador Atacama"><h1>Checklist EPP · salas eléctricas</h1><p>Funciona sin señal · envía por correo a supervisión</p><span class="wk" id="wk"></span></header>
 <main class="wrap" id="app"><p class="hint">Cargando…</p></main>
-<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 19</p>
+<p style="text-align:center;color:#8a8fa3;font-size:12px;margin:-100px 0 110px">Versión 20</p>
 <div id="toast"></div>
 <script src="config.js"></script>
 <script src="jspdf.umd.min.js"></script>
@@ -154,7 +154,7 @@ function fails(d){const out=[];const snap=id=>(d.epp||[]).find(x=>x.id===id)||by
  return out}
 function norm(id,d){if(!d||typeof d!=='object')return null;const o=x=>x&&typeof x==='object'?x:{};
  return{id,sala:String(d.sala||''),fecha:String(d.fecha||''),semana:String(d.semana||''),ts:+d.ts||0,por:String(d.por||'—'),inv:o(d.inv),items:o(d.items),obs:String(d.obs||''),
-  res:{si:+(d.res&&d.res.si)||0,no:+(d.res&&d.res.no)||0,na:+(d.res&&d.res.na)||0},epp:Array.isArray(d.epp)?d.epp:[]}}
+  res:{si:+(d.res&&d.res.si)||0,no:+(d.res&&d.res.no)||0,na:+(d.res&&d.res.na)||0},epp:Array.isArray(d.epp)?d.epp:[],com:Object.fromEntries(Object.entries(o(d.com)).filter(([k,v])=>typeof v==='string'&&v.trim()).map(([k,v])=>[k,v.slice(0,600)]))}}
 
 function q(e,c,label,sub,val,na=true){
  const b=(v,t)=>`<button type="button" class="${v}" aria-pressed="${val===v}" data-act="ans" data-e="${esc(e)}" data-c="${esc(c)}" data-v="${v}">${t}</button>`;
@@ -176,10 +176,11 @@ function run(){
   const data=[['Resultado último ensayo',e.resultado],['Marca',e.marca],['Modelo',e.modelo],['N° de serie',e.serie],['Características',e.caract],['N° informe',e.informe],['Fecha ensayo',fmt(e.fensayo)],['Fecha emisión',fmt(e.femision)],['Norma / método',e.norma],['Periodicidad',e.period+' meses'],['Próxima recertificación',fmt(e.prox)],['Laboratorio',e.lab]];
   h+=`<div class="card"><div class="meta">${esc(e.salaN)}</div><h3>${esc(e.equipo)}</h3><span class="cert ${cc}">${dd<0?`Certificación vencida hace ${-dd} días`:`Certificación vigente · ${dd} días restantes`}</span>${D.inv[e.id]==='n'?'<div class="banner err">Marcado como ausente en el inventario: se dejó “No” en ubicación y N/A en el resto. Corrige si corresponde.</div>':''}
   <dl class="dat">${data.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b||'—')}</dd></div>`).join('')}</dl>${e.obs?`<p class="hint">Obs. del informe: ${esc(e.obs)}</p>`:''}</div>
-  <div class="card">${checks(e).map(([g,qs])=>`<div class="grp">${esc(g)}</div>`+qs.map(([k,l,s])=>q(e.id,k,l,s,it[k])).join('')).join('')}</div>`;
+  <div class="card">${checks(e).map(([g,qs])=>`<div class="grp">${esc(g)}</div>`+qs.map(([k,l,s])=>q(e.id,k,l,s,it[k])).join('')).join('')}</div>
+  <div class="card"><label class="f" for="com">Comentario sobre este EPP (opcional)</label><textarea id="com" class="t" data-e="${esc(e.id)}" style="min-height:90px" placeholder="Describe la desviación encontrada, si la hay">${esc((D.com||{})[e.id]||'')}</textarea></div>`;
  }else{
   const r=tally(D),f=fails({...D,epp:E});
-  h+=`<div class="card"><h3>Resumen</h3><div class="sum"><div><b style="color:var(--si)">${r.si}</b>Sí</div><div><b style="color:var(--no)">${r.no}</b>No</div><div><b>${r.na}</b>N/A</div></div>${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos: todos los EPP conformes y en su sala.</p>'}</div>
+  h+=`<div class="card"><h3>Resumen</h3><div class="sum"><div><b style="color:var(--si)">${r.si}</b>Sí</div><div><b style="color:var(--no)">${r.no}</b>No</div><div><b>${r.na}</b>N/A</div></div>${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos: todos los EPP conformes y en su sala.</p>'}${(()=>{const cl=comLines({sala:D.sala,com:D.com});return cl.length?'<div class="grp" style="margin-top:16px">Comentarios por EPP</div><ul class="fl">'+cl.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''})()}</div>
   <div class="card"><label class="f" for="obs">Observaciones</label><textarea id="obs" placeholder="Comentarios, acciones tomadas, EPP faltante o a reponer…">${esc(D.obs)}</textarea></div>`;
   if(errMsg)h+=`<div class="banner err">${esc(errMsg)}</div>`;
   h+=HAS_SCRIPT?`<div class="banner">Al guardar, el checklist se envía directo a supervisión.${navigator.onLine?'':' Sin señal: queda en cola y sale solo al volver la conexión.'}</div>`:cfg.to.length?`<div class="banner">Al guardar se abrirá tu app de correo con el checklist listo para enviar a supervisión.${navigator.onLine?'':' Sin señal: el correo saldrá cuando recuperes conexión.'}</div>`:'<div class="banner err">No hay correos de supervisión configurados: el checklist se guardará en el teléfono y podrás enviarlo cuando se configuren los correos.</div>';
@@ -195,11 +196,12 @@ function findCodes(txt){const out=[];const br=/\[\[\s*(EPP1\.[A-Za-z0-9_\-\s=]+?
 function b64e(str){const by=new TextEncoder().encode(str);let s='';for(const b of by)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const by=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)by[i]=bin.charCodeAt(i);return new TextDecoder().decode(by)}
 function encodeRec(r){const E=eppOf(r.sala);
- return 'EPP1.'+b64e(JSON.stringify({s:r.sala,f:r.fecha,w:r.semana,t:r.ts,p:r.por,i:E.map(e=>(r.inv||{})[e.id]||'-').join(''),a:E.map(e=>{const it=(r.items||{})[e.id]||{};return keys(e).map(k=>it[k]||'-').join('')}),o:r.obs||''}))}
+ return 'EPP1.'+b64e(JSON.stringify({s:r.sala,f:r.fecha,w:r.semana,t:r.ts,p:r.por,i:E.map(e=>(r.inv||{})[e.id]||'-').join(''),a:E.map(e=>{const it=(r.items||{})[e.id]||{};return keys(e).map(k=>it[k]||'-').join('')}),o:r.obs||'',...(E.some(e=>((r.com||{})[e.id]||'').trim())?{c:E.map(e=>((r.com||{})[e.id]||'').trim())}:{})}))}
 function decodeRec(code){let j;try{j=JSON.parse(b64d(code.slice(5)))}catch(e){return null}
  if(!j||!SALAS.find(s=>s.k===j.s)||!+j.t)return null;const E=eppOf(j.s),inv={},items={},ok=v=>v==='s'||v==='n'||v==='a';
  E.forEach((e,x)=>{const v=String(j.i||'')[x];if(ok(v))inv[e.id]=v;const str=String((j.a||[])[x]||''),o={};keys(e).forEach((k,y)=>{if(ok(str[y]))o[k]=str[y]});items[e.id]=o});
  const r={sala:j.s,fecha:String(j.f||''),semana:String(j.w||''),ts:+j.t,por:String(j.p||'—').slice(0,80),uid:'',inv,items,obs:String(j.o||'').slice(0,4000),origen:'correo'};
+ if(Array.isArray(j.c)){const c={};E.forEach((e,x)=>{const v=String(j.c[x]||'').trim();if(v)c[e.id]=v.slice(0,600)});r.com=c}
  r.res=tally(r);r.epp=E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox}));return r}
 
 
@@ -217,7 +219,8 @@ const db=null;
 const recs=()=>{const r=lsGet(RK);return Array.isArray(r)?r.filter(x=>x&&x.id):[]};
 document.getElementById('wk').textContent='Semana '+isoWeek(new Date()).split('-S')[1]+' · '+fmt(today());
 
-function summaryText(r){const f=fails(r);return `Checklist semanal EPP – ${salaN(r.sala)}\nFecha: ${fmt(r.fecha)} (semana ${String(r.semana).split('-S')[1]||''}) · Realizado por: ${r.por}\nResultado: ${r.res.si} Sí, ${r.res.no} No, ${r.res.na} N/A\n`+(f.length?'Hallazgos:\n'+f.map(x=>'- '+x).join('\n'):'Sin hallazgos: todos los EPP conformes y en su sala.')+`\nObservaciones: ${r.obs||'—'}`}
+const comLines=r=>{const E=eppOf(r.sala),c=r.com||{};return E.filter(e=>c[e.id]).map(e=>`${e.equipo} (S/N ${e.serie}): ${c[e.id]}`)};
+function summaryText(r){const f=fails(r),cl=comLines(r);return `Checklist semanal EPP – ${salaN(r.sala)}\nFecha: ${fmt(r.fecha)} (semana ${String(r.semana).split('-S')[1]||''}) · Realizado por: ${r.por}\nResultado: ${r.res.si} Sí, ${r.res.no} No, ${r.res.na} N/A\n`+(f.length?'Hallazgos:\n'+f.map(x=>'- '+x).join('\n'):'Sin hallazgos: todos los EPP conformes y en su sala.')+(cl.length?'\nComentarios por EPP:\n'+cl.map(x=>'- '+x).join('\n'):'')+`\nObservaciones: ${r.obs||'—'}`}
 const subject=r=>`Checklist EPP – ${salaN(r.sala)} – ${fmt(r.fecha)}`+(fails(r).length?` – ${fails(r).length} hallazgo(s)`:'');
 const missMsg=m=>!m?'Todo respondido.':(D&&D.step===0&&!D.foto?(m>1?`Falta la foto del kit y ${m-1} dato(s) más para continuar.`:'Falta la foto del kit para continuar.'):`Faltan ${m} respuesta(s) para continuar.`);
 function fotoCard(){const E=eppOf(D.sala),xs=D.extras||[];return `<div class="card"><label class="f">Foto del kit EPP en la sala</label>
@@ -262,7 +265,8 @@ async function buildPdf(r){
   doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(pt(snap.equipo),M+3,y+5.6);
   doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(pt(`S/N ${snap.serie} · Informe ${snap.informe} · Próx. recert. ${fmt(snap.prox)}`),M+CW-2,y+5.6,{align:'right'});y+=8.5;
   const row=(lab,v)=>{y+=4.8;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...INK);doc.text(pt(lab),M+3,y-1.2);doc.setFont('helvetica','bold');doc.setTextColor(...(col[v]||GRY));doc.text(VT[v]||'-',M+CW-2,y-1.2,{align:'right'});doc.setTextColor(...INK);doc.setDrawColor(225,227,236);doc.line(M,y,M+CW,y)};
-  row('Presente en inventario',(r.inv||{})[snap.id]);ks.forEach(k=>row(labelOf(snap.id,k),it[k]))});
+  row('Presente en inventario',(r.inv||{})[snap.id]);ks.forEach(k=>row(labelOf(snap.id,k),it[k]));
+  const cm=(r.com||{})[snap.id];if(cm){const L=doc.splitTextToSize(pt('Comentario: '+cm),CW-6);need(L.length*4.3+4);y+=4.6;doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(...NAV);doc.text(L,M+3,y);y+=(L.length-1)*4.3+1.6;doc.setTextColor(...INK)}});
  y+=10;need(20);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Firma mantenedor: ______________________________',M,y+8);doc.text('Revisado por: __________________________',M+CW/2+4,y+8);
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text(pt(`Operador Atacama · ${salaN(r.sala)} · ${fmt(r.fecha)} · ${r.por}`),M,291);doc.text(`Página ${i} de ${n}`,W-M,291,{align:'right'})}
  return doc.output('blob')}
@@ -314,7 +318,7 @@ function detail(){const r=recs().find(x=>x.id===S.id);if(!r)return '<p class="hi
  <div class="card"><div class="meta">Checklist semanal EPP</div><h3>${esc(salaN(r.sala))}</h3><p class="meta" style="margin:0">${fmt(r.fecha)} · Realizado por ${esc(r.por)}</p>
  <div class="sum" style="margin-top:14px"><div><b style="color:var(--si)">${r.res.si}</b>Sí</div><div><b style="color:var(--no)">${r.res.no}</b>No</div><div><b>${r.res.na}</b>N/A</div></div>
  ${f.length?'<div class="grp" style="margin-top:16px">Hallazgos</div><ul class="fl">'+f.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="hint">Sin hallazgos.</p>'}
- <div class="grp" style="margin-top:16px">Observaciones</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(r.obs||'—')}</p>
+ ${comLines(r).length?'<div class="grp" style="margin-top:16px">Comentarios por EPP</div><ul class="fl">'+comLines(r).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}<div class="grp" style="margin-top:16px">Observaciones</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(r.obs||'—')}</p>
  ${r.foto?`<div class="grp" style="margin-top:16px">Foto del kit</div><img class="foto" src="${r.foto}" alt="Foto del kit EPP">`:''}
  ${(r.extras||[]).length?`<div class="grp" style="margin-top:16px">Fotos de equipos</div><div class="xg">${r.extras.map(x=>`<figure><img src="${x.src}" alt=""><figcaption>${esc(eqName(x.eq))}</figcaption></figure>`).join('')}</div>`:''}
  ${HAS_SCRIPT&&r.q?`<div class="banner ${r.sentAt?'ok':''}">${r.sentAt?'Enviado a supervisión el '+when(r.sentAt)+'.':'En cola: se enviará automáticamente cuando haya señal.'+(r.err?' '+esc(r.err):'')}</div>`:`<div class="banner ${r.mailedAt?'ok':''}">${r.mailedAt?'Correo generado el '+when(r.mailedAt)+'. Si no alcanzaste a enviarlo, vuelve a hacerlo.':'Aún no se ha enviado.'}</div>`}
@@ -363,7 +367,7 @@ const persist=()=>{if(D)lsSet(LK+D.sala,D)};
 function start(k){let d=lsGet(LK+k);if(!d||typeof d!=='object'||!d.inv)d={sala:k,por:lsGet('eppm:por')||'',inv:{},items:{},pre:{},obs:'',step:0};
  d.fecha=today();d.semana=isoWeek(new Date());d.pre=d.pre||{};D=d;errMsg='';persist();S.view='run';render();window.scrollTo(0,0)}
 function save(){if(saving||!D)return;const E=eppOf(D.sala),ts=Date.now(),id=D.sala+'-'+ts;
- const r={id,sala:D.sala,fecha:D.fecha,semana:D.semana,ts,por:D.por.trim(),inv:D.inv,items:D.items,obs:D.obs.trim(),res:tally(D),epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox})),mailedAt:null,q:HAS_SCRIPT?1:0,foto:D.foto||'',extras:(D.extras||[]).map(x=>({src:x.src,eq:x.eq||''}))};
+ const r={id,sala:D.sala,fecha:D.fecha,semana:D.semana,ts,por:D.por.trim(),inv:D.inv,items:D.items,obs:D.obs.trim(),com:Object.fromEntries(Object.entries(D.com||{}).map(([k,v])=>[k,String(v).trim()]).filter(([k,v])=>v)),res:tally(D),epp:E.map(e=>({id:e.id,equipo:e.equipo,serie:e.serie,informe:e.informe,prox:e.prox})),mailedAt:null,q:HAS_SCRIPT?1:0,foto:D.foto||'',extras:(D.extras||[]).map(x=>({src:x.src,eq:x.eq||''}))};
  const all=recs();all.push(r);all.sort((a,b)=>b.ts-a.ts).forEach((x,i)=>{if(i>=4){delete x.foto;delete x.extras}});if(!lsSet(RK,all))all.forEach((x,i)=>{if(i>=1){delete x.foto;delete x.extras}});if(!lsSet(RK,all)){errMsg='No se pudo guardar en el teléfono (almacenamiento no disponible).';render(true);return}
  lsSet(LK+D.sala,null);D=null;S={view:'detail',id,del:false};render();window.scrollTo(0,0);
  if(HAS_SCRIPT){toast(navigator.onLine?'Enviando…':'Guardado: se enviará al volver la señal');flush()}else if(cfg.to.length)sendMail(id);else toast('Guardado. Falta configurar los correos de supervisión.')}
@@ -401,7 +405,8 @@ app.addEventListener('change',async ev=>{const t=ev.target;if(!D)return;
  try{D.foto=await shrink(t.files[0]);if(!lsSet(LK+D.sala,D)){toast('Memoria del teléfono llena: no se pudo guardar la foto');delete D.foto}render(true)}catch(e){toast('No se pudo leer la foto')}});
 app.addEventListener('input',ev=>{const t=ev.target;if(!D)return;
  if(t.id==='por'){D.por=t.value;lsSet('eppm:por',t.value);persist();const m=missing(),nb=document.getElementById('next'),mi=document.getElementById('miss');if(nb)nb.disabled=!!m;if(mi)mi.textContent=missMsg(m)}
- if(t.id==='obs'){D.obs=t.value;persist()}});
+ if(t.id==='obs'){D.obs=t.value;persist()}
+ if(t.id==='com'){D.com=D.com||{};D.com[t.dataset.e]=t.value;persist()}});
 const refresh=()=>{const a=document.activeElement;if(S.view!=='run'&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))render(true)};
 window.addEventListener('online',()=>{flush();refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});setInterval(flush,30000);window.addEventListener('offline',refresh);
 render();
